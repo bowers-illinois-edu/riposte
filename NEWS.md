@@ -1,3 +1,17 @@
+# riposte 0.0.0.9017
+
+* `riposte_test(engine = "asymptotic")` with the min-p now gives the same
+  p-value for a given `seed` on machines with different linear algebra
+  libraries. The min-p draws the standardized statistics by multiplying
+  independent normal numbers by a square root of their correlation matrix.
+  Through 0.0.0.9016 that square root was built from `eigen()` in a way that
+  changed with the sign `eigen()` gave each eigenvector, and libraries differ
+  in the signs they return: two Linux servers gave p-values up to 0.00325
+  apart for one seed. riposte now uses the symmetric square root, which is the
+  same whatever `eigen()` returns. For a given seed, the p-value differs from
+  the one 0.0.0.9016 gave by Monte Carlo error, as it would under another seed.
+  The eight component p-values are unchanged.
+
 # riposte 0.0.0.9016
 
 * `riposte_test(engine = "asymptotic")` now runs the min-p, so the default

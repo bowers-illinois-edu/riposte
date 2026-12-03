@@ -245,6 +245,37 @@ riposte_joint_null_cov <- function(scores, z, block, block_scores = NULL) {
        pieces = pieces)
 }
 
+## The symmetric square root of a correlation matrix C: the matrix A with
+## A = A' and A A = C. riposte_minp_normal() multiplies independent standard
+## normal numbers by it to draw from N(0, C).
+##
+## Why this root and not V diag(sqrt(lambda)), which riposte used through
+## 0.0.0.9016. eigen() may return each eigenvector with either sign, and any
+## orthonormal basis of the eigenspace of a repeated eigenvalue, and linear
+## algebra libraries differ in which they return. V diag(sqrt(lambda)) changes
+## with those choices, so two machines turned the same random numbers into
+## different draws: on 2026-12-03 koelsch and tripel gave min-p p-values up to
+## 0.00325 apart for one seed. V diag(sqrt(lambda)) V' does not change with
+## them, because it is the only symmetric positive semidefinite square root C
+## has.
+##
+## An eigenvalue below d x (the largest eigenvalue) x machine epsilon counts as
+## zero, d being the number of rows. A zero eigenvalue comes back from eigen()
+## as something like 1e-17 on one machine and -1e-17 on another, and
+## sqrt(1e-17) is 3e-9, which would otherwise enter the root on the first
+## machine only.
+##
+## `e` is eigen(C, symmetric = TRUE). It is an argument so that a test can
+## pass the decomposition another machine would return.
+riposte_normal_root <- function(C, e = eigen(C, symmetric = TRUE)) {
+  lambda <- e$values
+  lambda[lambda < length(lambda) * max(lambda, 0) * .Machine$double.eps] <- 0
+  A <- e$vectors %*% (sqrt(lambda) * t(e$vectors))
+  ## A is symmetric in exact arithmetic; averaging with its transpose removes
+  ## the rounding that would make A and t(A) differ in the last digit
+  (A + t(A)) / 2
+}
+
 ## The min-p with every p-value from the normal or chi-square formula, referred
 ## to `ndraws` draws of the standardized statistics from their joint normal
 ## approximation instead of to redrawn assignments (Jake's task of 2026-11-06).
@@ -263,10 +294,11 @@ riposte_minp_normal <- function(scores, z, block, alternative = "two.sided",
            vapply(jc$pieces, function(pc) sum(z[pc$ix] * pc$a), numeric(1))) - jc$mu
   sdv <- sqrt(diag(jc$Sigma))
   C <- jc$Sigma / outer(sdv, sdv)
-  e <- eigen(C, symmetric = TRUE)
-  root <- e$vectors %*% diag(sqrt(pmax(e$values, 0)), nrow = length(e$values))
+  ## root is symmetric, so multiplying the rows of normal numbers by it gives
+  ## rows that are N(0, root root') = N(0, C)
+  root <- riposte_normal_root(C)
   X <- rbind(obs / sdv,
-             matrix(stats::rnorm(ndraws * ncol(C)), ndraws, ncol(C)) %*% t(root))
+             matrix(stats::rnorm(ndraws * ncol(C)), ndraws, ncol(C)) %*% root)
   S <- X[, seq_len(K), drop = FALSE]
   logP <- if (alternative == "two.sided")
     stats::pchisq(S^2, df = 1, lower.tail = FALSE, log.p = TRUE)
