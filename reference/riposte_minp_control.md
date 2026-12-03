@@ -118,7 +118,7 @@ riposte_minp_control(block = list(cosine = riposte_cosine))
 #> {
 #>     cos(pi * rank(y, ties.method = "average")/(length(y) + 1))
 #> }
-#> <bytecode: 0x635f696e0868>
+#> <bytecode: 0x5c664c79fa10>
 #> <environment: namespace:riposte>
 #> 
 #> 

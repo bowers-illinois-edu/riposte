@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">riposte</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9016</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9017</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,6 +34,11 @@
       <small>Source: <a href="https://github.com/bowers-illinois-edu/riposte/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.0.0.9017" id="riposte-0009017">riposte 0.0.0.9017<a class="anchor" aria-label="anchor" href="#riposte-0009017"></a></h2>
+<ul><li>
+<code>riposte_test(engine = "asymptotic")</code> with the min-p now gives the same p-value for a given <code>seed</code> on machines with different linear algebra libraries. The min-p draws the standardized statistics by multiplying independent normal numbers by a square root of their correlation matrix. Through 0.0.0.9016 that square root was built from <code><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen()</a></code> in a way that changed with the sign <code><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen()</a></code> gave each eigenvector, and libraries differ in the signs they return: two Linux servers gave p-values up to 0.00325 apart for one seed. riposte now uses the symmetric square root, which is the same whatever <code><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen()</a></code> returns. For a given seed, the p-value differs from the one 0.0.0.9016 gave by Monte Carlo error, as it would under another seed. The eight component p-values are unchanged.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9016" id="riposte-0009016">riposte 0.0.0.9016<a class="anchor" aria-label="anchor" href="#riposte-0009016"></a></h2>
 <ul><li>
