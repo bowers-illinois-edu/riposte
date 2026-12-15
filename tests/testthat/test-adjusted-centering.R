@@ -20,8 +20,10 @@ test_that("every adjusted combination is unchanged when a constant is added to e
   G <- riposte_block_draws(z, block, 199L)
   rp <- riposte:::riposte_residual_perm_stats(y, X, block, G, riposte_ridge_learner(),
                                               riposte_reps_default(), TRUE)
-  Tmat <- rp$stats
-  shifted <- sweep(Tmat, 2, seq_len(ncol(Tmat)) * 3.1, "+")
+  ## sums and shifts that are multiples of 2^-20, which R adds without rounding,
+  ## so that the shift itself does not separate sums that are equal
+  Tmat <- round(rp$stats * 2^20) / 2^20
+  shifted <- sweep(Tmat, 2, seq_len(ncol(Tmat)) * 3.125, "+")
   for (stat in c("quadratic", "max", "minp", "cauchy", "hybrid", "screen")) {
     a <- riposte:::riposte_adjusted_combination(Tmat, stat, riposte_screen_control())
     b <- riposte:::riposte_adjusted_combination(shifted, stat, riposte_screen_control())
@@ -46,7 +48,7 @@ test_that("without adjustment the Cauchy and hybrid p-values are what they were"
   RNGkind("L'Ecuyer-CMRG"); set.seed(2)
   G <- riposte_block_draws(z, block, 199L)
   Tmat <- crossprod(G, sm$scores)
-  P0 <- apply(Tmat, 2, riposte_midp)
-  expected <- riposte_perm_pvalue(rowMeans(riposte_acat_term(P0)))
-  expect_equal(riposte:::riposte_cauchy(sm$scores, z, block, draws = G)$p.value, expected)
+  P0 <- apply(ties_restored(Tmat), 2, riposte_midp)
+  expected <- riposte_perm_pvalue(ties_restored(rowMeans(riposte_acat_term(P0))))
+  expect_equal(riposte:::riposte_cauchy(recorded_scores(y, block), z, block, draws = G)$p.value, expected)
 })

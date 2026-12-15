@@ -64,22 +64,30 @@ test_that("acat_term stays finite at the poles via the small-/large-p limits", {
   expect_lt(riposte_acat_term(1 - 1e-8), 0)
 })
 
-test_that("values equal up to floating-point error count as ties", {
-  ## Rank scores give many re-randomizations whose treated-score sums are
-  ## exactly equal in exact arithmetic, but floating-point sums of the same
-  ## numbers in a different order can differ in the last bits. 0.1 + 0.2 and 0.3
-  ## are the textbook pair. A tied re-randomization must count as at least as
-  ## extreme as the observed one; if last-bit noise put it just below, the
-  ## p-value would be too small and the test anti-conservative.
-  tied <- 0.1 + 0.2                               # 0.30000000000000004
-  stat <- c(tied, 0.3, 0.3, 0.1)
-  expect_equal(riposte:::riposte_perm_pvalue(stat), 3 / 4)
-
-  ## mid-p: the three tied values share one value, each with half the tied mass
-  p <- riposte_midp(c(0.3, tied, 0.3, 1), "greater")
-  expect_equal(p[1], p[2])
-  expect_equal(p[1], (1 + 0.5 * 3) / 4)
-  ## values farther apart than floating-point error are not ties
+test_that("treated sums equal in the recorded decimals count as ties", {
+  ## 0.1 + 0.2 is 0.30000000000000004 in R, while 0.3 is stored as
+  ## 0.29999999999999998890. With outcomes 0.1, 0.2, 0.3, and 0 and two of the
+  ## four units treated, treating the units with 0.1 and 0.2 gives the same
+  ## treated sum in the data as treating the units with 0.3 and 0, and R's
+  ## sums differ. A tied re-randomization must count as tied; if R's rounding
+  ## put it below the observed sum, the p-value would not be the one the data
+  ## give. Through 0.0.0.9017 riposte tied such values with a tolerance on a
+  ## bare vector. Jake decided on 2026-12-14 that riposte compare the treated
+  ## sums exactly instead (PLAN_exact_ties_2026-12-14.md), so the tie now comes
+  ## from riposte_exact_pvalues(), and riposte_midp() compares a bare vector as
+  ## R stores it.
+  skip_if_not_installed("gmp")
+  y <- c(0.1, 0.2, 0.3, 0)
+  block <- factor(rep(1, 4))
+  G <- combn(4, 2, function(units) { as.numeric(1:4 %in% units) })  # all 6 assignments
+  P <- riposte:::riposte_exact_pvalues(y, block, G, list(raw = riposte_reps_default()$raw))
+  first_two <- which(G[1, ] == 1 & G[2, ] == 1)
+  last_two <- which(G[3, ] == 1 & G[4, ] == 1)
+  expect_identical(P[first_two, "raw"], P[last_two, "raw"])
+  ## the two sums sit at their null mean, 0.3, so the other four assignments
+  ## are more extreme and these two tie: (4 + 0.5 x 2) / 6
+  expect_equal(unname(P[first_two, "raw"]), (4 + 0.5 * 2) / 6)
+  ## values farther apart than rounding are not ties
   expect_lt(riposte_midp(c(0.3, 0.3 + 1e-6), "greater")[2],
             riposte_midp(c(0.3, 0.3 + 1e-6), "greater")[1])
 })

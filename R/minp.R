@@ -137,30 +137,7 @@ riposte_minp_block_names <- function(component_p) {
   if (length(nm)) sub("^block_", "", nm) else NULL
 }
 
-## ---- the block statistic --------------------------------------------------------
-
-## In each block, the treated sum of the score's departures from the block mean,
-## squared and divided by its variance under the design, added over the blocks
-## whose variance is positive (Section 4.7 of the paper; the paper's
-## member_square_then_sum()). `draws` holds one assignment per column, the
-## observed one first, from which each block's treated count is read. Returns
-## the statistic at every assignment and the number of blocks in the sum, the
-## degrees of freedom of the chi-square reference.
-riposte_block_squared <- function(score, block, draws) {
-  stat <- numeric(ncol(draws))
-  used <- 0L
-  for (ix in split(seq_along(score), block)) {
-    n_b <- length(ix)
-    m_b <- sum(draws[ix, 1])
-    if (n_b < 2L || m_b == 0 || m_b == n_b) next
-    dev <- score[ix] - mean(score[ix])
-    v_b <- m_b * (n_b - m_b) / (n_b - 1) * sum(dev^2) / n_b
-    if (v_b <= 0) next
-    used <- used + 1L
-    stat <- stat + drop(crossprod(draws[ix, , drop = FALSE], dev))^2 / v_b
-  }
-  list(stat = stat, df = used)
-}
+## ---- the block statistic (computed in exact-combine.R) ---------------------------
 
 ## The score matrix for the block statistics that riposte_minp_control(block = )
 ## asks for, or NULL when none can add anything. With one block that has both
@@ -170,7 +147,7 @@ riposte_block_squared <- function(score, block, draws) {
 ## at every assignment, so the statistic never changes. Either way riposte
 ## leaves it out with a message rather than raise the number of p-values the
 ## min-p combines (PLAN_block_statistic_2026-11-16.md, Jake's approval).
-riposte_minp_block_scores <- function(y, z, block, representations, spec) {
+riposte_minp_block_functions <- function(z, block, representations, spec) {
   funs <- if (is.character(spec)) representations[spec] else spec
   by_block <- split(z, block)
   usable <- vapply(by_block, function(v) sum(v) > 0 && sum(v) < length(v), logical(1))
@@ -187,12 +164,36 @@ riposte_minp_block_scores <- function(y, z, block, representations, spec) {
             "and cannot reject.")
     return(NULL)
   }
-  sm <- riposte_score_matrix(y, block, funs)
-  if (length(sm$dropped))
-    message("The block statistic is left out for ", paste(sm$dropped, collapse = ", "),
+  funs
+}
+
+riposte_minp_block_dropped <- function(dropped) {
+  if (length(dropped)) {
+    message("The block statistic is left out for ", paste(dropped, collapse = ", "),
             ": the score is constant within every block.")
-  if (ncol(sm$scores) == 0L) return(NULL)
+  }
+}
+
+## the score matrix the large-sample engine uses
+riposte_minp_block_scores <- function(y, z, block, representations, spec) {
+  funs <- riposte_minp_block_functions(z, block, representations, spec)
+  if (is.null(funs)) { return(NULL) }
+  sm <- riposte_score_matrix(y, block, funs)
+  riposte_minp_block_dropped(sm$dropped)
+  if (ncol(sm$scores) == 0L) { return(NULL) }
   sm$scores
+}
+
+## the exact scores the re-randomization engine uses; `yq` and `y` are the
+## outcomes as exact fractions and as R stores them
+riposte_minp_block_exact <- function(yq, y, z, block, representations, spec) {
+  funs <- riposte_minp_block_functions(z, block, representations, spec)
+  if (is.null(funs)) { return(NULL) }
+  scores <- riposte_exact_scores(yq, y, block, funs)
+  constant <- riposte_exact_constant(scores)
+  riposte_minp_block_dropped(names(scores)[constant])
+  if (all(constant)) { return(NULL) }
+  scores[!constant]
 }
 
 ## ---- the combination on a statistics matrix ----------------------------------
@@ -201,15 +202,13 @@ riposte_minp_block_scores <- function(y, z, block, representations, spec) {
 ## and Sigma are the null mean and covariance of the treated sums: closed-form
 ## without adjustment, pooled over the rows with it. The K p-values are kept on
 ## the log scale, so that a formula p-value too small to represent still orders
-## the assignments, and the smallest is compared across rows with riposte's
-## relative tie tolerance.
+## the assignments. Equal p-values have equal logarithms, so the smallest are
+## compared as they are. The adjusted path uses this function (combine.R says
+## why); riposte_minp() below compares the treated sums exactly.
 riposte_minp_from_T <- function(Tmat, alternative = "two.sided", pvalue = "midp",
-                                quadratic = FALSE, mu = NULL, Sigma = NULL,
-                                block_stats = NULL) {
+                                quadratic = FALSE, mu = NULL, Sigma = NULL) {
   if (quadratic && alternative != "two.sided")
     riposte_minp_one_sided_error(alternative)
-  if (length(block_stats) && alternative != "two.sided")
-    riposte_minp_block_one_sided_error(alternative)
   if (is.null(mu)) mu <- numeric(ncol(Tmat))
   if (is.null(Sigma) && (quadratic || pvalue == "asymptotic"))
     stop("the quadratic combination and the asymptotic rule need the null ",
@@ -234,8 +233,7 @@ riposte_minp_from_T <- function(Tmat, alternative = "two.sided", pvalue = "midp"
   if (quadratic) {
     ## the same correlation-scale inverse as riposte_quadratic_from_T()
     inv <- riposte_std_pinv(Sigma)
-    cen <- sweep(D, 2, inv$sd, "/")
-    q <- rowSums((cen %*% inv$R_pinv) * cen)
+    q <- riposte_q_from_T(D, 0, inv)
     df <- inv$rank
     logq <- switch(
       pvalue,
@@ -244,17 +242,12 @@ riposte_minp_from_T <- function(Tmat, alternative = "two.sided", pvalue = "midp"
       asymptotic = stats::pchisq(q, df = df, lower.tail = FALSE, log.p = TRUE))
     logP <- cbind(logP, quadratic = logq)
   }
-  ## each block statistic: large values are extreme
-  for (nm in names(block_stats)) {
-    bs <- block_stats[[nm]]
-    logb <- switch(
-      pvalue,
-      midp = log(riposte_midp(bs$stat, alternative = "greater")),
-      randomization = log(riposte_randp(bs$stat, alternative = "greater")),
-      asymptotic = stats::pchisq(bs$stat, df = bs$df, lower.tail = FALSE, log.p = TRUE))
-    logP <- cbind(logP, logb)
-    colnames(logP)[ncol(logP)] <- paste0("block_", nm)
-  }
+  riposte_minp_smallest(logP, pvalue, quadratic, df)
+}
+
+## The min-p from the logarithms of its K p-values, one row per assignment, the
+## observed one first
+riposte_minp_smallest <- function(logP, pvalue, quadratic, df) {
   smallest <- apply(logP, 1, min)
   ## riposte_perm_pvalue() counts values at least as large as the observed one,
   ## so negate: a smaller smallest p-value is more extreme
@@ -264,6 +257,25 @@ riposte_minp_from_T <- function(Tmat, alternative = "two.sided", pvalue = "midp"
        pvalue = pvalue, quadratic = quadratic, df = df)
 }
 
+## The normal tail of each standardized sum at every assignment, on the log
+## scale, from its exact square over its variance. R stores equal squares as
+## equal numbers, so equal statistics get equal tails. A sum with no variance
+## never departs from its mean.
+riposte_minp_normal_tails <- function(sums, Sigma, alternative) {
+  sq <- riposte_exact_squares(sums, Sigma, alternative)
+  vapply(seq_along(sums), function(k) {
+    i <- match(k, sq$positions)
+    v <- if (is.na(i)) { numeric(length(sums[[k]]$num)) } else {
+      riposte_exact_double(sq$num[[i]], sq$den)
+    }
+    if (alternative == "two.sided") {
+      stats::pchisq(v, df = 1, lower.tail = FALSE, log.p = TRUE)
+    } else {
+      stats::pnorm(sign(v) * sqrt(abs(v)), lower.tail = FALSE, log.p = TRUE)
+    }
+  }, numeric(length(sums[[1L]]$num)))
+}
+
 #' Single-step min-p combination
 #'
 #' @inheritParams riposte_quadratic
@@ -271,8 +283,8 @@ riposte_minp_from_T <- function(Tmat, alternative = "two.sided", pvalue = "midp"
 #'   each representation's p-value.
 #' @param pvalue,quadratic as in [riposte_minp_control()], except that
 #'   `quadratic` must be `TRUE` or `FALSE` here.
-#' @param block_scores optional matrix of scores, one named column per score,
-#'   whose block statistics join the min-p.
+#' @param block_scores optional scores, in either form `scores` can take, whose
+#'   block statistics join the min-p.
 #' @return a list with the observed `statistic` (the smallest p-value), its
 #'   permutation `p.value`, `which` (the p-value that was smallest),
 #'   `component_p` (each observed p-value, block statistics named `block_`
@@ -280,35 +292,50 @@ riposte_minp_from_T <- function(Tmat, alternative = "two.sided", pvalue = "midp"
 #'   quadratic's rank, `NA` without it).
 #' @keywords internal
 #' @noRd
-riposte_minp <- function(scores, z, block, moments = NULL, draws = NULL,
+riposte_minp <- function(scores, z, block, draws = NULL,
                          nresample = 1999L, alternative = "two.sided",
-                         pvalue = "midp", quadratic = FALSE, block_scores = NULL) {
-  scores <- as.matrix(scores)
-  if (ncol(scores) == 0L)
+                         pvalue = "midp", quadratic = FALSE, block_scores = NULL,
+                         Sigma = NULL) {
+  if (quadratic && alternative != "two.sided") { riposte_minp_one_sided_error(alternative) }
+  if (!is.null(block_scores) && alternative != "two.sided") {
+    riposte_minp_block_one_sided_error(alternative)
+  }
+  scores <- riposte_as_exact_scores(scores, block)
+  if (length(scores) == 0L) {
     return(list(statistic = NA_real_, p.value = NA_real_, which = NA_character_,
                 component_p = numeric(0)))
-  moments <- moments %||% riposte_sw_moments(scores, z, block)
-  if (is.null(block_scores)) {
-    Tmat <- riposte_perm_stats(scores, z, block, nresample, draws)$stats
-    return(riposte_minp_from_T(Tmat, alternative, pvalue, quadratic, moments$mu,
-                               moments$Sigma))
   }
-  ## the treated sums and the block statistics from the same assignments, in one
-  ## pass over the batches
-  block_scores <- as.matrix(block_scores)
-  k <- ncol(scores)
-  rows <- riposte_over_draws(z, block, nresample, function(G)
-    cbind(crossprod(G, scores),
-          vapply(seq_len(ncol(block_scores)), function(j)
-            riposte_block_squared(block_scores[, j], block, G)$stat, numeric(ncol(G)))),
-    draws = draws)
-  Tmat <- rows[, seq_len(k), drop = FALSE]
-  colnames(Tmat) <- colnames(scores)
-  zmat <- matrix(as.numeric(z), ncol = 1L)
-  block_stats <- lapply(stats::setNames(seq_len(ncol(block_scores)), colnames(block_scores)),
-                        function(j) list(stat = rows[, k + j],
-                                         df = riposte_block_squared(block_scores[, j], block,
-                                                                    zmat)$df))
-  riposte_minp_from_T(Tmat, alternative, pvalue, quadratic, moments$mu,
-                      moments$Sigma, block_stats)
+  if (!is.null(block_scores)) { block_scores <- riposte_as_exact_scores(block_scores, block) }
+  if (is.null(Sigma)) { Sigma <- riposte_exact_cov(scores, block, z) }
+  ## the treated sums of every score, over the design and within blocks, from the
+  ## same assignments in one pass
+  all_sums <- riposte_exact_design_sums(scores, z, block, nresample, draws, block_scores)
+
+  ## the p-value of a statistic for which large values are extreme, given its
+  ## exact value num / den at every assignment
+  upper <- function(v, df) {
+    if (pvalue == "asymptotic") {
+      stats::pchisq(riposte_exact_double(v$num, v$den), df = df, lower.tail = FALSE, log.p = TRUE)
+    } else {
+      log(riposte_exact_p(v$num, pvalue))
+    }
+  }
+  logP <- if (pvalue == "asymptotic") {
+    riposte_minp_normal_tails(all_sums$sums, Sigma, alternative)
+  } else {
+    log(riposte_exact_sum_p(all_sums$sums, alternative, pvalue))
+  }
+  colnames(logP) <- names(scores)
+  df <- NA_integer_
+  if (quadratic) {
+    q <- riposte_exact_q(all_sums$sums, Sigma)
+    df <- length(q$kept)
+    logP <- cbind(logP, quadratic = upper(q, df))
+  }
+  for (nm in names(block_scores)) {
+    bs <- riposte_exact_block_stat(all_sums$block_sums[[nm]], block_scores[[nm]], block, z)
+    logP <- cbind(logP, upper(bs, bs$df))
+    colnames(logP)[ncol(logP)] <- paste0("block_", nm)
+  }
+  riposte_minp_smallest(logP, pvalue, quadratic, df)
 }

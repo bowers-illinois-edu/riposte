@@ -99,7 +99,23 @@ riposte_poly_reps <- function(zeta = c(2, 7, 12, 17, 22), tail = c("upper", "low
   stats::setNames(
     lapply(zeta, function(zz) {
       force(zz)
-      function(y) riposte_poly_scores(y, zz, tail = tail)
+      f <- function(y) { riposte_poly_scores(y, zz, tail = tail) }
+      ## With a whole zeta the score is a power of a fraction. R rounds that
+      ## power, and rank sums that are equal on paper then differ, so riposte
+      ## takes the fraction itself (exact-scores.R).
+      if (zz == round(zz)) {
+        attr(f, "exact_scores") <- function(v) { riposte_exact_poly_scores(v, zz, tail) }
+      }
+      f
     }),
     paste0(if (tail == "upper") "poly" else "polylow", zeta))
+}
+
+## riposte_poly_scores() as exact fractions, from one block's exact outcomes `v`
+riposte_exact_poly_scores <- function(v, zeta, tail) {
+  n1 <- length(v) + 1
+  ranks <- rank(as.numeric(v), ties.method = "average")
+  ## average ranks are multiples of 1/2, so twice the rank is a whole number
+  share <- function(twice) { gmp::as.bigq(gmp::as.bigz(twice)^(zeta - 1), gmp::as.bigz(2 * n1)^(zeta - 1)) }
+  if (tail == "upper") { share(2 * ranks) } else { -share(2 * (n1 - ranks)) }
 }

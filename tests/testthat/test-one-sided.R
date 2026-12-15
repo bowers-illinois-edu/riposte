@@ -116,11 +116,11 @@ test_that("with one representation, the one-sided tests are the exact one-sided 
   Traw <- as.numeric(crossprod(G, sm$scores))
   mom <- riposte_sw_moments(sm$scores, G[, 1], block)
 
-  expect_equal(riposte:::riposte_max(sm$scores, G[, 1], block, moments = mom,
-                                     draws = G, alternative = "greater")$p.value,
+  expect_equal(riposte:::riposte_max(sm$scores, G[, 1], block, draws = G,
+                                     alternative = "greater")$p.value,
                mean(Traw >= Traw[1] - 1e-9))
-  expect_equal(riposte:::riposte_max(sm$scores, G[, 1], block, moments = mom,
-                                     draws = G, alternative = "less")$p.value,
+  expect_equal(riposte:::riposte_max(sm$scores, G[, 1], block, draws = G,
+                                     alternative = "less")$p.value,
                mean(Traw <= Traw[1] + 1e-9))
 })
 
@@ -141,8 +141,8 @@ test_that("the one-sided max equals a brute-force count on the full enumeration"
   ## ties in their last bits, so count values within 1e-9 as ties
   p_exact <- mean(smallest <= smallest[1] + 1e-9)
 
-  res <- riposte:::riposte_max(sm$scores, G[, 1], block, moments = mom,
-                               draws = G, alternative = "less")
+  res <- riposte:::riposte_max(recorded_scores(y, block, reps), G[, 1], block, draws = G,
+                               alternative = "less")
   expect_equal(res$p.value, p_exact)
   expect_equal(res$p.value * 400, round(res$p.value * 400))
 })
@@ -166,8 +166,7 @@ test_that("if no treated unit is harmed, the 'less' p-value never falls below it
     draws <- cbind(G[, own], G[, -own])
     sm <- riposte_score_matrix(y, block, reps)
     mom <- riposte_sw_moments(sm$scores, z, block)
-    c(max = riposte:::riposte_max(sm$scores, z, block, moments = mom,
-                                  draws = draws, alternative = "less")$p.value,
+    c(max = riposte:::riposte_max(sm$scores, z, block, draws = draws, alternative = "less")$p.value,
       cauchy = riposte:::riposte_cauchy(sm$scores, z, block, draws = draws,
                                         alternative = "less")$p.value)
   }
@@ -302,8 +301,8 @@ test_that("under the sharp null the one-sided max and Cauchy hold the 0.05 level
     sm <- riposte_score_matrix(d$y, d$block, low)
     mom <- riposte_sw_moments(sm$scores, d$z, d$block)
     G <- riposte_block_draws(d$z, d$block, 199L)
-    rej[i, "max"] <- riposte:::riposte_max(sm$scores, d$z, d$block, moments = mom,
-                                           draws = G, alternative = "less")$p.value <= alpha
+    rej[i, "max"] <- riposte:::riposte_max(sm$scores, d$z, d$block, draws = G,
+                                           alternative = "less")$p.value <= alpha
     rej[i, "cauchy"] <- riposte:::riposte_cauchy(sm$scores, d$z, d$block, draws = G,
                                                  alternative = "less")$p.value <= alpha
   }

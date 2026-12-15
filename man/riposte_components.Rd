@@ -14,6 +14,7 @@ riposte_components(
   cluster_agg = mean,
   seed = NULL,
   alternative = c("two.sided", "greater", "less"),
+  decimals = NULL,
   ...
 )
 }
@@ -40,6 +41,9 @@ mean by default.}
 
 \item{alternative}{\code{"two.sided"} (default), \code{"greater"}, or \code{"less"}: the
 direction of each representation's mid-p value; see \code{\link[=riposte_test]{riposte_test()}}.}
+
+\item{decimals}{the number of decimal places the outcomes were recorded with;
+see \code{\link[=riposte_test]{riposte_test()}}.}
 
 \item{...}{reserved.}
 }

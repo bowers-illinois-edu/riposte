@@ -29,17 +29,37 @@
 ## squares every departure, so it has no one-sided form. With scores that rise
 ## with the outcome, "less" asks whether treated outcomes are lower (harm).
 ##
-## All three read the SAME shared draws (riposte_perm_stats), so they are compared
-## on one randomization distribution. Only the references are Monte-Carlo; the
+## All of them can read the same draws, so they are compared on one
+## randomization distribution. Only the references are Monte-Carlo; the
 ## quadratic's moments and the max's scales are closed-form.
+##
+## TWO SETS OF FUNCTIONS. Without covariance adjustment the scores are fixed, and
+## riposte_quadratic(), riposte_cauchy(), riposte_max(), and riposte_hybrid()
+## compare assignments exactly (exact-sums.R, exact-quadratic.R,
+## exact-combine.R). With it the scores change at every assignment and R computes
+## them with rounding. The functions ending in _from_T then work on the treated
+## sums as R stores them. Neither set uses a tie tolerance. Under adjustment two
+## assignments that treat units with the same outcomes and covariates get the
+## same sums because riposte computes both from the same assignment (adjust.R).
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 ## ---- combinations on a statistics matrix ------------------------------------
 ## Tmat is (1 + nresample) x representations, row 1 the observed assignment. The
-## unadjusted path builds it as crossprod(draws, fixed scores) and supplies the
-## closed-form moments; the adjusted path builds it from per-permutation residuals
-## and supplies Monte-Carlo moments. These three functions are the shared core.
+## adjusted path builds it from per-permutation residuals and supplies
+## Monte-Carlo moments.
+
+## The quadratic form at every row of Tmat, with riposte_std_pinv()'s inverse.
+## The columns are combined one pair at a time because a matrix product can
+## round two equal rows differently, and equal rows must give equal values.
+riposte_q_from_T <- function(Tmat, mu, inv) {
+  cen <- sweep(sweep(Tmat, 2, mu), 2, inv$sd, "/")
+  q <- numeric(nrow(cen))
+  for (a in seq_len(ncol(cen))) {
+    for (b in seq_len(ncol(cen))) { q <- q + cen[, a] * inv$R_pinv[a, b] * cen[, b] }
+  }
+  q
+}
 
 riposte_quadratic_from_T <- function(Tmat, mu, Sigma) {
   ## invert the correlation matrix of the score sums, not their covariance
@@ -48,8 +68,7 @@ riposte_quadratic_from_T <- function(Tmat, mu, Sigma) {
   ## largest eigenvalue of Sigma then drops real directions and makes Q depend
   ## on the units of Y
   inv <- riposte_std_pinv(Sigma)
-  cen <- sweep(sweep(Tmat, 2, mu), 2, inv$sd, "/")
-  q <- rowSums((cen %*% inv$R_pinv) * cen)
+  q <- riposte_q_from_T(Tmat, mu, inv)
   list(statistic = unname(q[1]), p.value = riposte_perm_pvalue(q), df = inv$rank)
 }
 
@@ -59,8 +78,8 @@ riposte_cauchy_from_T <- function(Tmat, alternative = "two.sided", mu = NULL) {
   if (!is.null(mu)) Tmat <- sweep(Tmat, 2, mu)
   ## mid-p of each rep at each assignment, in the requested direction
   P <- apply(Tmat, 2, riposte_midp, alternative = alternative)
-  Tc <- rowMeans(riposte_acat_term(P))
-  list(statistic = unname(Tc[1]), p.value = riposte_perm_pvalue(Tc),
+  avg <- riposte_exact_cauchy(P)
+  list(statistic = avg$statistic, p.value = avg$p.value,
        component_midp = stats::setNames(P[1, ], colnames(Tmat)))
 }
 
@@ -73,12 +92,11 @@ riposte_hybrid_from_T <- function(Tmat, mu, Sigma) {
   ## infinity. The quadratic uses the same correlation-scale inverse as
   ## riposte_quadratic_from_T().
   inv <- riposte_std_pinv(Sigma)
-  cen <- sweep(sweep(Tmat, 2, mu), 2, inv$sd, "/")
-  q <- rowSums((cen %*% inv$R_pinv) * cen)
+  q <- riposte_q_from_T(Tmat, mu, inv)
   P <- cbind(apply(sweep(Tmat, 2, mu), 2, riposte_midp, alternative = "two.sided"),
              quadratic = riposte_midp(q, alternative = "greater"))
-  h <- rowMeans(riposte_acat_term(P))
-  list(statistic = unname(h[1]), p.value = riposte_perm_pvalue(h), df = inv$rank,
+  avg <- riposte_exact_cauchy(P)
+  list(statistic = avg$statistic, p.value = avg$p.value, df = inv$rank,
        component_p = stats::setNames(P[1, ], colnames(P)))
 }
 
@@ -93,26 +111,51 @@ riposte_max_from_T <- function(Tmat, mu, sdv, alternative = "two.sided") {
        which = colnames(Tmat)[which.max(Zdir[1, ])])
 }
 
+## ---- combinations compared exactly --------------------------------------------
+
+## Scores as a named list of exact, within-block-centred scores. riposte_test()
+## passes the exact scores of exact-scores.R. A numeric matrix, as
+## riposte_score_matrix() returns, is taken as R stores it and centred again
+## exactly. Scores that R rounded, such as thirds, can then split ties that are
+## equal on paper.
+riposte_as_exact_scores <- function(scores, block) {
+  if (is.list(scores)) { return(scores) }
+  scores <- as.matrix(scores)
+  blocks <- split(seq_len(nrow(scores)), block)
+  out <- lapply(seq_len(ncol(scores)), function(k) {
+    s <- gmp::as.bigq(scores[, k])
+    for (ix in blocks) { s[ix] <- s[ix] - sum(s[ix]) / length(ix) }
+    s
+  })
+  stats::setNames(out, colnames(scores))
+}
+
 #' Quadratic (energy/distance) omnibus
 #'
-#' @param scores within-block-centred score matrix.
+#' @param scores exact centred scores, one named list element per
+#'   representation, or a matrix of within-block-centred scores
+#'   (riposte_as_exact_scores()).
 #' @param z 0/1 treatment vector.
 #' @param block block factor.
-#' @param moments optional precomputed [riposte_sw_moments()] result (shared).
 #' @param draws optional precomputed [riposte_block_draws()] matrix (shared).
 #' @param nresample re-randomizations, used only when `draws` is `NULL`.
+#' @param lambda the share by which the screen shrinks the null covariance toward
+#'   its diagonal; 0 for the quadratic itself.
+#' @param Sigma the scores' exact null covariance, computed when `NULL`.
 #' @return a list with the observed `statistic`, its permutation `p.value`, and
-#'   `df` (the rank of Sigma, the degrees of freedom of the quadratic form).
+#'   `df` (the number of treated sums that enter, the degrees of freedom of the
+#'   quadratic form).
 #' @keywords internal
 #' @noRd
-riposte_quadratic <- function(scores, z, block, moments = NULL, draws = NULL,
-                              nresample = 1999L) {
-  scores <- as.matrix(scores)
-  if (ncol(scores) == 0L)
-    return(list(statistic = NA_real_, p.value = NA_real_, df = 0L))
-  moments <- moments %||% riposte_sw_moments(scores, z, block)
-  Tmat <- riposte_perm_stats(scores, z, block, nresample, draws)$stats
-  riposte_quadratic_from_T(Tmat, moments$mu, moments$Sigma)
+riposte_quadratic <- function(scores, z, block, draws = NULL, nresample = 1999L,
+                              lambda = 0, Sigma = NULL) {
+  scores <- riposte_as_exact_scores(scores, block)
+  if (length(scores) == 0L) { return(list(statistic = NA_real_, p.value = NA_real_, df = 0L)) }
+  sums <- riposte_exact_design_sums(scores, z, block, nresample, draws)$sums
+  if (is.null(Sigma)) { Sigma <- riposte_exact_cov(scores, block, z) }
+  q <- riposte_exact_q(sums, Sigma, lambda)
+  list(statistic = riposte_exact_double(q$num[1L], q$den),
+       p.value = riposte_exact_upper_p(q$num), df = length(q$kept))
 }
 
 #' Cauchy (ACAT) combination of the representations' mid-p permutation p-values
@@ -126,28 +169,33 @@ riposte_quadratic <- function(scores, z, block, moments = NULL, draws = NULL,
 #' @noRd
 riposte_cauchy <- function(scores, z, block, draws = NULL, nresample = 1999L,
                            alternative = "two.sided") {
-  scores <- as.matrix(scores)
-  if (ncol(scores) == 0L)
-    return(list(statistic = NA_real_, p.value = NA_real_,
-                component_midp = numeric(0)))
-  Tmat <- riposte_perm_stats(scores, z, block, nresample, draws)$stats
-  riposte_cauchy_from_T(Tmat, alternative)
+  scores <- riposte_as_exact_scores(scores, block)
+  if (length(scores) == 0L) {
+    return(list(statistic = NA_real_, p.value = NA_real_, component_midp = numeric(0)))
+  }
+  P <- riposte_exact_sum_p(riposte_exact_design_sums(scores, z, block, nresample, draws)$sums,
+                           alternative)
+  c(riposte_exact_cauchy(P), list(component_midp = stats::setNames(P[1L, ], names(scores))))
 }
 
 #' Hybrid combination (six representations and the quadratic, Cauchy-combined)
 #'
 #' @inheritParams riposte_quadratic
 #' @return a list with the observed `statistic`, its permutation `p.value`,
-#'   `df` (the quadratic's rank), and `component_p` (the seven observed mid-p
-#'   values).
+#'   `df` (the quadratic's degrees of freedom), and `component_p` (the seven
+#'   observed mid-p values).
 #' @keywords internal
 #' @noRd
-riposte_hybrid <- function(scores, z, block, moments = NULL, draws = NULL,
-                           nresample = 1999L) {
-  scores <- as.matrix(scores)
-  moments <- moments %||% riposte_sw_moments(scores, z, block)
-  Tmat <- riposte_perm_stats(scores, z, block, nresample, draws)$stats
-  riposte_hybrid_from_T(Tmat, moments$mu, moments$Sigma)
+riposte_hybrid <- function(scores, z, block, draws = NULL, nresample = 1999L,
+                           Sigma = NULL) {
+  scores <- riposte_as_exact_scores(scores, block)
+  sums <- riposte_exact_design_sums(scores, z, block, nresample, draws)$sums
+  if (is.null(Sigma)) { Sigma <- riposte_exact_cov(scores, block, z) }
+  q <- riposte_exact_q(sums, Sigma)
+  P <- cbind(riposte_exact_sum_p(sums), quadratic = riposte_exact_p(q$num, "midp"))
+  c(riposte_exact_cauchy(P),
+    list(df = length(q$kept),
+         component_p = stats::setNames(P[1L, ], c(names(scores), "quadratic"))))
 }
 
 #' Max combination (largest standardized representation)
@@ -159,12 +207,13 @@ riposte_hybrid <- function(scores, z, block, moments = NULL, draws = NULL,
 #'   `which` (the representation attaining the observed maximum).
 #' @keywords internal
 #' @noRd
-riposte_max <- function(scores, z, block, moments = NULL, draws = NULL,
-                        nresample = 1999L, alternative = "two.sided") {
-  scores <- as.matrix(scores)
-  if (ncol(scores) == 0L)
+riposte_max <- function(scores, z, block, draws = NULL, nresample = 1999L,
+                        alternative = "two.sided", Sigma = NULL) {
+  scores <- riposte_as_exact_scores(scores, block)
+  if (length(scores) == 0L) {
     return(list(statistic = NA_real_, p.value = NA_real_, which = NA_character_))
-  moments <- moments %||% riposte_sw_moments(scores, z, block)
-  Tmat <- riposte_perm_stats(scores, z, block, nresample, draws)$stats
-  riposte_max_from_T(Tmat, moments$mu, sqrt(diag(moments$Sigma)), alternative)
+  }
+  sums <- riposte_exact_design_sums(scores, z, block, nresample, draws)$sums
+  if (is.null(Sigma)) { Sigma <- riposte_exact_cov(scores, block, z) }
+  riposte_exact_max(sums, Sigma, alternative)
 }

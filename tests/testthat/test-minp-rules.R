@@ -30,7 +30,7 @@ two_block_enumeration <- function(seed = 20261116) {
   sm <- riposte_score_matrix(y, block)
   Tmat <- crossprod(G, sm$scores)
   colnames(Tmat) <- colnames(sm$scores)
-  list(block = block, G = G, scores = sm$scores, Tmat = Tmat)
+  list(block = block, G = G, scores = recorded_scores(y, block), Tmat = Tmat)
 }
 
 ## ---- the level, under every rule ---------------------------------------------
@@ -112,12 +112,16 @@ test_that("every rule measures departures from the null mean it is given", {
   ## the min-p does the same: shifting every treated sum by a constant, and
   ## the mean with it, leaves every p-value unchanged.
   e <- two_block_enumeration()
-  mom <- riposte_sw_moments(e$scores, e$G[, 1], e$block)
-  offset <- seq_len(ncol(e$Tmat)) * 0.37
-  shifted <- sweep(e$Tmat, 2, offset, "+")
+  sm_of_T <- enum_moments(e$Tmat)
+  mom <- list(mu = numeric(ncol(e$Tmat)), Sigma = sm_of_T$Sigma)
+  ## sums and shifts that are multiples of 2^-20, which R adds without rounding,
+  ## so that the shift itself does not separate sums that are equal
+  Tmat <- round(e$Tmat * 2^20) / 2^20
+  offset <- seq_len(ncol(Tmat)) * 0.375
+  shifted <- sweep(Tmat, 2, offset, "+")
   for (alt in c("two.sided", "greater")) for (rule in rules) {
     quad <- alt == "two.sided"
-    a <- riposte:::riposte_minp_from_T(e$Tmat, alt, pvalue = rule, quadratic = quad,
+    a <- riposte:::riposte_minp_from_T(Tmat, alt, pvalue = rule, quadratic = quad,
                                        mu = mom$mu, Sigma = mom$Sigma)
     b <- riposte:::riposte_minp_from_T(shifted, alt, pvalue = rule, quadratic = quad,
                                        mu = mom$mu + offset, Sigma = mom$Sigma)
@@ -202,7 +206,7 @@ test_that("the asymptotic rule gives the paper's min-p over seven p-values", {
                          "Analysis", "simlib", "R")
   skip_if_not(dir.exists(path.expand(paper_dir)), "block_test_power not present")
   paper <- new.env()
-  for (f in c("representations", "minp", "pvalues"))
+  for (f in c("representations", "minp", "minp_normal", "pvalues"))
     sys.source(path.expand(file.path(paper_dir, paste0(f, ".R"))), envir = paper)
   ## The paper's representation_matrix() builds its table with data.table,
   ## which riposte does not use. This replacement does what it does in base R:

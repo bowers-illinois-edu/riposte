@@ -27,13 +27,12 @@ test_that("under the sharp null every combination holds the 0.05 level", {
       ix <- which(block == b); z[ix][sample.int(nb, nb %/% 2L)] <- 1L
     }
     sm <- riposte_score_matrix(y, block)
-    mom <- riposte_sw_moments(sm$scores, z, block)
     G <- riposte_block_draws(z, block, nres)     # one shared set of draws
     rej[i, "quadratic"] <- riposte_quadratic(sm$scores, z, block,
-                                             moments = mom, draws = G)$p.value <= alpha
+                                             draws = G)$p.value <= alpha
     rej[i, "cauchy"] <- riposte_cauchy(sm$scores, z, block, draws = G)$p.value <= alpha
     rej[i, "max"] <- riposte_max(sm$scores, z, block,
-                                 moments = mom, draws = G)$p.value <= alpha
+                                 draws = G)$p.value <= alpha
   }
   rr <- colMeans(rej)
   ## holds 0.05: rejection rate near nominal, not inflated. Calibrated rates

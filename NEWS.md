@@ -1,3 +1,52 @@
+# riposte 0.0.0.9018
+
+* `riposte_test()` and `riposte_components()` now compare re-randomizations
+  without rounding and without a tie tolerance. R rounds when it adds, so two
+  assignments whose treated sums are equal in the data could have different sums
+  in R. Through 0.0.0.9017 riposte therefore counted two statistics as equal when
+  they were within about 1.5e-8 of each other. With outcomes recorded in small
+  units, such as 0.000001, that rule also counted different sums as equal, so the
+  p-value depended on the units of the outcome. riposte now reads each outcome
+  as the decimal R prints at 15 significant digits. From those decimals it
+  computes the six default representations, the treated sums, the quadratic, the
+  max, the min-p, and the block statistic as exact fractions, with the `gmp`
+  package. P-values can differ from those of 0.0.0.9017. Rosenbaum's matched-pair
+  tests (`gamma`, `statistic = "adaptive"`) are unchanged.
+
+* The new argument `decimals` gives the number of decimal places the outcomes
+  were recorded with. Use it when you subtracted one measurement from another in
+  R. For example, R prints 9.9 - 9.8 as 0.0999999999999996 at 15 digits. With
+  `decimals = 1`, riposte reads that outcome as 0.1. The printed result says how riposte read the outcomes.
+
+* The Cauchy combination and the hybrid average tangents of mid-p values, so
+  riposte cannot compute them as fractions. Two different sets of mid-p values
+  can have the same average. When two averages agree to 11 digits in R, riposte computes both
+  again with 80 decimal places and counts them as equal if they agree to 50
+  digits.
+
+* The quadratic combination takes the representations in the order listed. For
+  each one, riposte regresses its treated sum on the treated sums already taken,
+  using their null covariance. It leaves the representation out when 1 - R^2 is
+  2^-26 (about 1.5e-8) or less. Before,
+  riposte dropped small eigenvalues of the correlation matrix. `df` is now the
+  number of representations the quadratic uses.
+
+* The polynomial rank scores of `riposte_poly_reps()` with a whole `zeta` are now
+  computed as fractions. Under covariance adjustment riposte now adds the rank
+  sums of the residuals without rounding.
+
+* Two units in one block with the same outcome and the same covariates are
+  interchangeable. With covariance adjustment, riposte now gives the same
+  statistics to two assignments that differ only in which of those units is
+  treated.
+
+* The matched-pair representations of `riposte_pair_reps()` now give equal ranks
+  to pairs whose recorded outcomes differ by equal amounts.
+
+* Tests take longer than before. With 1,999 re-randomizations and 200 blocks of
+  20 units, the default test took 8.6 seconds on one laptop and 1.1 seconds
+  before. The Huber representation takes most of the added time.
+
 # riposte 0.0.0.9017
 
 * `riposte_test(engine = "asymptotic")` with the min-p now gives the same

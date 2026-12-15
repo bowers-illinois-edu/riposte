@@ -53,6 +53,7 @@ print.riposte_test <- function(x, ...) {
   else
     cat(sprintf("  %d units in %d blocks; %d re-randomizations\n",
                 x$n, x$nblocks, x$nresample))
+  if (!is.null(x$reading)) { cat(sprintf("  outcomes: %s\n", x$reading)) }
   combo <- x$combination
   if (x$requested == "screen") {
     how <- if (!is.null(x$screen) && x$screen$method == "shrink")

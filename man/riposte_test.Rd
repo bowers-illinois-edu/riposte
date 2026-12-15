@@ -23,6 +23,7 @@ riposte_test(
   alternative = c("two.sided", "greater", "less"),
   cauchy_truncation = 0.9,
   cauchy_cap = NULL,
+  decimals = NULL,
   ...,
   gamma = NULL,
   alpha = 0.05
@@ -109,7 +110,9 @@ With \code{engine = "asymptotic"} only the min-p uses random draws.}
 \item{engine}{\code{"permute"} (default) refers every combination to brute-force
 re-randomization (exact). \code{"asymptotic"} uses a chi-square reference for
 \code{statistic = "quadratic"}, with degrees of freedom equal to the numerical
-rank of the permutation covariance. For \code{statistic = "cauchy"}, it computes
+rank of the permutation covariance (the
+\code{"permute"} engine instead counts the representations that enter the
+quadratic). For \code{statistic = "cauchy"}, it computes
 each representation's two-sided p-value from its squared standardized
 statistic and a chi-square distribution on one degree of freedom, then
 combines them with the truncated Cauchy combination of Gui, Jiang, and Wang
@@ -169,6 +172,18 @@ reproduces the paper's Cauchy and hybrid p-values; see
 \code{\link[=riposte_capped_cauchy]{riposte_capped_cauchy()}}. \code{NULL} (default) uses \code{cauchy_truncation}
 instead. Giving both \code{cauchy_cap} and a \code{cauchy_truncation} other than 1
 is an error. Used only with \code{engine = "asymptotic"}.}
+
+\item{decimals}{the number of decimal places the outcomes were recorded with,
+or \code{NULL} (default). riposte adds outcomes as decimals, without rounding, so
+that two assignments whose treated sums are equal in the data count as tied.
+By default it reads each outcome as the decimal R prints at 15 significant
+digits. That recovers an outcome recorded with up to 15 digits. It does not
+recover a difference that R computed: \code{9.9 - 9.8} prints as
+\code{0.0999999999999996}. For outcomes such as post minus pre, give the number of
+decimal places, and riposte rounds each outcome to them. With \code{clusters} and
+the default \code{cluster_agg}, riposte reads the units' outcomes and averages
+them exactly. The printed result says how the outcomes were read. Not
+available with \code{gamma} or \code{statistic = "adaptive"}.}
 
 \item{...}{reserved.}
 

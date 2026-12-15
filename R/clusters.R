@@ -56,7 +56,8 @@ riposte_resolve_clusters <- function(clusters, data, n) {
 #'   `cluster` factor, `n_clusters`, and `n_units`.
 #' @keywords internal
 #' @noRd
-riposte_collapse_clusters <- function(y, z, block, cluster, X = NULL, agg = mean) {
+riposte_collapse_clusters <- function(y, z, block, cluster, X = NULL, agg = mean,
+                                      yq = NULL) {
   cluster <- as.factor(cluster)
   idx <- split(seq_along(cluster), cluster, drop = TRUE)
 
@@ -71,12 +72,28 @@ riposte_collapse_clusters <- function(y, z, block, cluster, X = NULL, agg = mean
                    g), call. = FALSE)
   }
 
-  yg <- vapply(idx, function(i) agg(y[i]), numeric(1))
+  yg <- unname(vapply(idx, function(i) agg(y[i]), numeric(1)))
+  ## The exact outcome of each cluster. The outcomes recorded are the units', so
+  ## a cluster mean is the exact mean of their decimals: the mean of three
+  ## outcomes, such as 1/3, is no decimal itself. riposte cannot compute a user's
+  ## own `agg` exactly and reads its result as a decimal.
+  yqg <- NULL
+  if (!is.null(yq)) {
+    if (identical(agg, mean)) {
+      yqg <- do.call(c, unname(lapply(idx, function(i) { sum(yq[i]) / length(i) })))
+      ## R rounds when it averages; clusters with equal means get the same number
+      yg <- yg[match(as.character(yqg), as.character(yqg))]
+    } else {
+      read <- riposte_exact_outcomes(yg)
+      yqg <- read$value
+      yg <- read$stored
+    }
+  }
   zg <- vapply(idx, function(i) z[i][1], numeric(1))
   bg <- factor(vapply(idx, function(i) as.character(block[i][1]), character(1)))
   Xg <- if (!is.null(X))
     do.call(rbind, lapply(idx, function(i) colMeans(X[i, , drop = FALSE]))) else NULL
 
-  list(y = unname(yg), z = unname(zg), block = bg, X = Xg,
+  list(y = yg, yq = yqg, z = unname(zg), block = bg, X = Xg,
        cluster = factor(names(idx)), n_clusters = length(idx), n_units = length(cluster))
 }

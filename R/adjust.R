@@ -60,6 +60,31 @@ riposte_adjust <- function(covariates, learner = riposte_ridge_learner(), refit 
 #' Build the covariate matrix from a one-sided formula
 #' @keywords internal
 #' @noRd
+## Two units in one block with the same outcome and the same covariates are
+## interchangeable: the treated and control groups hold the same data whichever of
+## them is treated. R's rounding can still give the two assignments different
+## statistics. So for each assignment riposte computes the statistics at one
+## assignment that stands for all that hold the same data: within every group of
+## interchangeable units the first ones in the data are the treated ones. The
+## learner then gets the same input for all of them, and they tie. The statistics
+## remain a function of the assignment, the outcomes, and the covariates, so the
+## test keeps its level for any learner. Returns a function from a matrix of
+## assignments to the matrix of their stand-ins.
+riposte_stand_in <- function(y, X, block) {
+  ## match() numbers the distinct values of a column without rounding them
+  parts <- c(list(as.integer(as.factor(block)), match(y, unique(y))),
+             lapply(seq_len(ncol(X)), function(j) { match(X[, j], unique(X[, j])) }))
+  group <- do.call(paste, parts)
+  shared <- Filter(function(ix) { length(ix) > 1L }, split(seq_along(y), group))
+  function(G) {
+    for (ix in shared) {
+      treated <- colSums(G[ix, , drop = FALSE])
+      G[ix, ] <- outer(seq_along(ix), treated, function(i, m) { as.numeric(i <= m) })
+    }
+    G
+  }
+}
+
 riposte_covariate_matrix <- function(covariates, data) {
   mm <- stats::model.matrix(covariates, as.data.frame(data))
   mm[, colnames(mm) != "(Intercept)", drop = FALSE]
@@ -87,14 +112,28 @@ riposte_residual_perm_stats <- function(y, X, block, draws, learner,
   ## with `draws` NULL the assignments come a batch at a time from the observed
   ## `z` (riposte_over_draws()) and are not kept
   z_obs <- if (is.null(draws)) as.numeric(z) else draws[, 1]
+  stand_in <- riposte_stand_in(y, X, block)
 
   if (!refit) {
     ## fit once on the observed controls, permute the fixed residuals
-    e <- y - learner(X, y, z_obs == 0)
+    e <- y - learner(X, y, stand_in(matrix(z_obs))[, 1] == 0)
     sm <- riposte_score_matrix(e, block, representations)
-    stats <- riposte_over_draws(z_obs, block, nresample,
-                                function(G) crossprod(G, sm$scores), draws = draws)
-    colnames(stats) <- colnames(sm$scores)
+    ## the residuals R stores stay fixed, so their scores and treated sums can be
+    ## computed exactly, as for outcomes that are not adjusted
+    scores <- riposte_exact_scores(gmp::as.bigq(e), e, block, representations[sm$kept])
+    pieces <- lapply(scores, riposte_exact_pieces)
+    stats <- lapply(pieces, function(p) { p$pieces })
+    widths <- vapply(stats, ncol, integer(1))
+    rows <- riposte_over_draws(z_obs, block, nresample, function(G) {
+      crossprod(stand_in(G), do.call(cbind, unname(stats)))
+    }, draws = draws)
+    ends <- cumsum(widths)
+    stats <- vapply(seq_along(pieces), function(k) {
+      s <- riposte_exact_assemble(rows[, seq.int(to = ends[k], length.out = widths[k]),
+                                       drop = FALSE], pieces[[k]]$den)
+      riposte_exact_double(s$num, s$den)
+    }, numeric(nrow(rows)))
+    stats <- matrix(stats, ncol = length(pieces), dimnames = list(NULL, colnames(sm$scores)))
     return(list(stats = stats, kept = sm$kept))
   }
 
@@ -104,17 +143,46 @@ riposte_residual_perm_stats <- function(y, X, block, draws, learner,
   ## the whole orbit, not of the observed draw, or the column set -- and hence the
   ## combined statistic -- would depend on which assignment is "observed" and the
   ## exactness argument (exchangeability of the B+1 statistics) would break.
+  ##
+  ## The residuals change with the assignment, and sums of the raw residuals
+  ## rarely tie. Rank sums often do, and R's rounding separates them, because the
+  ## mean rank distances are fractions. In a block of n_b units a centred rank or
+  ## mean rank distance is a whole multiple of 1 / (2 n_b (n_b - 1)). So for these
+  ## two riposte adds the whole numbers, separately for each block size, and
+  ## puts the sizes together exactly after the last assignment. R adds whole
+  ## numbers below 2^53 without rounding, which covers blocks of thousands of
+  ## units.
   nm <- names(representations)
+  by_rank <- vapply(representations, function(f) {
+    riposte_exact_kind(f) %in% c("rank", "mean_rank_dist")
+  }, logical(1))
+  size_of <- tabulate(block, nlevels(block))[as.integer(block)]
+  sizes <- sort(unique(size_of))
+  multiple <- 2 * size_of * pmax(1, size_of - 1)
+  one_size <- outer(size_of, sizes, `==`) + 0
   stats <- riposte_over_draws(z_obs, block, nresample, function(G) {
-    rows <- matrix(0, ncol(G), length(representations))
+    G <- stand_in(G)
+    rows <- matrix(0, ncol(G), length(nm) + sum(by_rank) * length(sizes))
     for (b in seq_len(ncol(G))) {
       zb <- G[, b]
       e <- y - learner(X, y, zb == 0)
       Sb <- riposte_centred_scores(e, block, representations)
-      rows[b, ] <- colSums(Sb[zb == 1, , drop = FALSE])
+      treated <- zb == 1
+      whole <- round(Sb[, by_rank, drop = FALSE] * multiple)
+      rows[b, ] <- c(colSums(Sb[treated, , drop = FALSE]),
+                     crossprod(one_size[treated, , drop = FALSE], whole[treated, , drop = FALSE]))
     }
     rows
   }, draws = draws)
+  for (k in seq_len(sum(by_rank))) {
+    from <- length(nm) + (k - 1L) * length(sizes)
+    total <- gmp::as.bigq(rep(0, nrow(stats)))
+    for (j in seq_along(sizes)) {
+      total <- total + gmp::as.bigq(stats[, from + j], 2 * sizes[j] * max(1, sizes[j] - 1))
+    }
+    stats[, which(by_rank)[k]] <- as.numeric(total)
+  }
+  stats <- stats[, seq_along(nm), drop = FALSE]
   dimnames(stats) <- list(NULL, nm)
 
   ## symmetric selection: drop a representation only if its linear statistic is

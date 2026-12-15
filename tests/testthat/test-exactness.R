@@ -41,7 +41,7 @@ test_that("the full enumeration gives the exact permutation p-value", {
   p_exact <- at_least(q)
 
   ## riposte, given the full enumeration as its draws, must match exactly
-  p_riposte <- riposte_quadratic(sm$scores, G[, 1], block, moments = mom, draws = G)$p.value
+  p_riposte <- riposte_quadratic(sm$scores, G[, 1], block, draws = G)$p.value
   expect_equal(p_riposte, p_exact)
   ## and it must be a genuine multiple of 1/400 (exact, not Monte-Carlo)
   expect_equal(p_riposte * 400, round(p_riposte * 400))
@@ -63,6 +63,5 @@ test_that("single-representation combinations equal the exact two-sided permutat
 
   expect_equal(riposte_max(sm$scores, G[, 1], block, draws = G)$p.value, p_exact)
   expect_equal(riposte_quadratic(sm$scores, G[, 1], block,
-                                 moments = riposte_sw_moments(sm$scores, G[, 1], block),
                                  draws = G)$p.value, p_exact)
 })

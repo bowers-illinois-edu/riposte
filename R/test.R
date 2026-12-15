@@ -91,7 +91,9 @@
 #' @param engine `"permute"` (default) refers every combination to brute-force
 #'   re-randomization (exact). `"asymptotic"` uses a chi-square reference for
 #'   `statistic = "quadratic"`, with degrees of freedom equal to the numerical
-#'   rank of the permutation covariance. For `statistic = "cauchy"`, it computes
+#'   rank of the permutation covariance (the
+#'   `"permute"` engine instead counts the representations that enter the
+#'   quadratic). For `statistic = "cauchy"`, it computes
 #'   each representation's two-sided p-value from its squared standardized
 #'   statistic and a chi-square distribution on one degree of freedom, then
 #'   combines them with the truncated Cauchy combination of Gui, Jiang, and Wang
@@ -135,6 +137,17 @@
 #'   [riposte_capped_cauchy()]. `NULL` (default) uses `cauchy_truncation`
 #'   instead. Giving both `cauchy_cap` and a `cauchy_truncation` other than 1
 #'   is an error. Used only with `engine = "asymptotic"`.
+#' @param decimals the number of decimal places the outcomes were recorded with,
+#'   or `NULL` (default). riposte adds outcomes as decimals, without rounding, so
+#'   that two assignments whose treated sums are equal in the data count as tied.
+#'   By default it reads each outcome as the decimal R prints at 15 significant
+#'   digits. That recovers an outcome recorded with up to 15 digits. It does not
+#'   recover a difference that R computed: `9.9 - 9.8` prints as
+#'   `0.0999999999999996`. For outcomes such as post minus pre, give the number of
+#'   decimal places, and riposte rounds each outcome to them. With `clusters` and
+#'   the default `cluster_agg`, riposte reads the units' outcomes and averages
+#'   them exactly. The printed result says how the outcomes were read. Not
+#'   available with `gamma` or `statistic = "adaptive"`.
 #' @param gamma optional sensitivity parameter (`>=1`) for Rosenbaum's (2012)
 #'  matched-pair tests. Giving `gamma` switches to those tests: the design must
 #'  be matched pairs (blocks of two, one treated), the test is one-sided, and
@@ -279,7 +292,7 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
                         cluster_agg = mean, seed = NULL,
                         engine = c("permute", "saddlepoint", "asymptotic"),
                         alternative = c("two.sided", "greater", "less"),
-                        cauchy_truncation = 0.9, cauchy_cap = NULL, ...,
+                        cauchy_truncation = 0.9, cauchy_cap = NULL, decimals = NULL, ...,
                         gamma = NULL, alpha = 0.05) {
   statistic_given <- !missing(statistic)
   alternative_given <- !missing(alternative)
@@ -302,6 +315,9 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
              "or \"less\".", call. = FALSE)
       alternative <- "greater"
     }
+    if (!is.null(decimals))
+      stop("`decimals` is not available for Rosenbaum's matched-pair tests ",
+           "(`gamma` or statistic = \"adaptive\").", call. = FALSE)
     if (!statistic_given) statistic <- "max"
     if (missing(representations) && statistic != "adaptive")
       representations <- riposte_pair_reps()
@@ -401,7 +417,8 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
            "use engine = \"permute\".", call. = FALSE)
   }
 
-  des <- riposte_parse_design(formula, data, blocks)
+  des <- riposte_read_outcomes(riposte_parse_design(formula, data, blocks), decimals)
+  reading <- des$reading
 
   ## build the (unit-level) covariate matrix once if adjusting, so it can be
   ## collapsed alongside the design under cluster randomization
@@ -419,8 +436,9 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
   n_units <- length(des$y); n_clusters <- NA_integer_
   if (!is.null(clusters)) {
     cl <- riposte_resolve_clusters(clusters, data, n_units)
-    col <- riposte_collapse_clusters(des$y, des$z, des$block, cl, X, cluster_agg)
-    des <- list(y = col$y, z = col$z, block = col$block)
+    col <- riposte_collapse_clusters(des$y, des$z, des$block, cl, X, cluster_agg,
+                                     yq = des$yq)
+    des <- list(y = col$y, yq = col$yq, z = col$z, block = col$block)
     X <- col$X; n_clusters <- col$n_clusters
   }
 
@@ -454,16 +472,22 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
     nresample = nresample,
     adjusted = !is.null(adjust),
     clustered = !is.null(clusters),
+    reading = reading,
     call = match.call()
   )), class = "riposte_test")
 }
 
-## unadjusted path: closed-form moments + the shared draws
+## unadjusted path: riposte_test_exact() (exact-test.R) for re-randomization, and
+## the two approximate engines here
 riposte_test_unadjusted <- function(des, representations, draws, statistic, screen,
                                     engine = "permute", alternative = "two.sided",
                                     truncation = 0.9, minp_pvalue = "midp",
                                     minp_quadratic = FALSE, minp_block = NULL,
                                     cauchy_cap = NULL, nresample = 1999L) {
+  if (engine == "permute") {
+    return(riposte_test_exact(des, representations, draws, statistic, screen, alternative,
+                              minp_pvalue, minp_quadratic, minp_block, nresample))
+  }
   sm <- riposte_score_matrix(des$y, des$block, representations)
   if (ncol(sm$scores) == 0L)
     stop("every representation is constant within blocks; nothing to test.",
@@ -507,43 +531,6 @@ riposte_test_unadjusted <- function(des, representations, draws, statistic, scre
       kept = sm$kept, dropped = sm$dropped))
   }
 
-  moments <- riposte_sw_moments(sm$scores, des$z, des$block)
-  riposte_assert_testable(moments$Sigma)
-  scr <- riposte_screen(moments$Sigma, screen)
-  chosen <- statistic
-  if (statistic == "screen")
-    chosen <- if (scr$method == "threshold") scr$choice else "quadratic"
-
-  res <- switch(
-    chosen,
-    quadratic = {
-      mom <- if (statistic == "screen" && scr$method == "shrink")
-        list(mu = moments$mu, Sigma = scr$Sigma) else moments
-      riposte_quadratic(sm$scores, des$z, des$block, moments = mom, draws = draws,
-                        nresample = nresample)
-    },
-    cauchy = riposte_cauchy(sm$scores, des$z, des$block, draws = draws, nresample = nresample,
-                            alternative = alternative),
-    max    = riposte_max(sm$scores, des$z, des$block, moments = moments, draws = draws,
-                         nresample = nresample,
-                         alternative = alternative),
-    minp   = riposte_minp(sm$scores, des$z, des$block, moments = moments, draws = draws,
-                          nresample = nresample,
-                          alternative = alternative, pvalue = minp_pvalue,
-                          quadratic = minp_quadratic,
-                          block_scores = if (!is.null(minp_block))
-                            riposte_minp_block_scores(des$y, des$z, des$block,
-                                                      representations, minp_block)),
-    hybrid = riposte_hybrid(sm$scores, des$z, des$block, moments = moments, draws = draws,
-                            nresample = nresample)
-  )
-  out <- list(statistic = res$statistic, p.value = res$p.value, combination = chosen,
-              condition = scr$condition, screen = if (statistic == "screen") scr else NULL,
-              df = res$df, kept = sm$kept, dropped = sm$dropped)
-  ## the hybrid reports its seven observed mid-p values, the min-p the p-values
-  ## it combined
-  if (!is.null(res$component_p)) out$component_p <- res$component_p
-  out
 }
 
 ## adjusted path: refit-per-permutation residuals + Monte-Carlo moments. X is the

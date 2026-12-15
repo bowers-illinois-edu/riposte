@@ -22,11 +22,11 @@
 ## combination uses, so the test checks the combination, not the mid-p
 ## arithmetic (test-pvalues.R does that).
 brute_minp <- function(Tmat, alternative = "two.sided") {
-  P <- apply(Tmat, 2, riposte_midp, alternative = alternative)
+  P <- apply(ties_restored(Tmat), 2, riposte_midp, alternative = alternative)
   smallest <- apply(P, 1, min)
   ## the smallest mid-p values tie exactly in pairs (an assignment and its
   ## within-block complement give sums T and -T); count values within 1e-9
-  ## as ties, as riposte does
+  ## as ties; riposte compares exactly
   list(p = mean(smallest <= smallest[1] + 1e-9), smallest = smallest, P = P)
 }
 
@@ -56,7 +56,7 @@ test_that("min-p equals a brute-force count on the full enumeration, two-sided",
   colnames(Tmat) <- colnames(sm$scores)
   bf <- brute_minp(Tmat)
 
-  res <- riposte:::riposte_minp(sm$scores, G[, 1], block, draws = G)
+  res <- riposte:::riposte_minp(recorded_scores(y, block), G[, 1], block, draws = G)
   expect_equal(res$p.value, bf$p)
   ## exact, not Monte-Carlo: a multiple of 1/400
   expect_equal(res$p.value * 400, round(res$p.value * 400))
@@ -78,7 +78,7 @@ test_that("one-sided min-p equals a brute-force count on the full enumeration", 
   Tmat <- crossprod(G, sm$scores)
   for (alt in c("greater", "less")) {
     bf <- brute_minp(Tmat, alt)
-    res <- riposte:::riposte_minp(sm$scores, G[, 1], block, draws = G, alternative = alt)
+    res <- riposte:::riposte_minp(recorded_scores(y, block, reps), G[, 1], block, draws = G, alternative = alt)
     expect_equal(res$p.value, bf$p)
     expect_equal(res$p.value * 400, round(res$p.value * 400))
   }
@@ -131,9 +131,11 @@ test_that("when every statistic has the same null distribution, min-p equals the
   p_minp <- vapply(seq_len(ncol(G)), function(j) mean(smallest <= smallest[j] + 1e-9), 0)
   p_max  <- vapply(seq_len(ncol(G)), function(j) mean(largest >= largest[j] - 1e-9), 0)
   expect_equal(p_minp, p_max)
+  exact_S <- c(recorded_scores(y, block, list(a = function(v) { v })),
+               recorded_scores(y_shuf, block, list(b = function(v) { v })))
   ## and riposte's two functions agree on the observed assignment
-  expect_equal(riposte:::riposte_minp(S, G[, 1], block, moments = mom, draws = G)$p.value,
-               riposte:::riposte_max(S, G[, 1], block, moments = mom, draws = G)$p.value)
+  expect_equal(riposte:::riposte_minp(exact_S, G[, 1], block, draws = G)$p.value,
+               riposte:::riposte_max(exact_S, G[, 1], block, draws = G)$p.value)
 })
 
 test_that("a few-valued representation makes min-p and the max disagree", {
@@ -158,8 +160,8 @@ test_that("a few-valued representation makes min-p and the max disagree", {
   j <- differ[1]
   Gj <- cbind(G[, j], G[, -j])
   expect_false(isTRUE(all.equal(
-    riposte:::riposte_minp(sm$scores, G[, j], block, moments = mom, draws = Gj)$p.value,
-    riposte:::riposte_max(sm$scores, G[, j], block, moments = mom, draws = Gj)$p.value)))
+    riposte:::riposte_minp(sm$scores, G[, j], block, draws = Gj)$p.value,
+    riposte:::riposte_max(sm$scores, G[, j], block, draws = Gj)$p.value)))
 })
 
 ## ---- the Bonferroni bracket ----------------------------------------------------

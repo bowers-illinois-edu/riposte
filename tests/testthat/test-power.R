@@ -33,12 +33,11 @@
 ## test, both referred to the same randomization distribution)
 power_pvalues <- function(y, z, block, nres) {
   sm <- riposte_score_matrix(y, block)
-  mom <- riposte_sw_moments(sm$scores, z, block)
   G <- riposte_block_draws(z, block, nres)
   Tmat <- crossprod(G, sm$scores)
   ## rank sums tie exactly across draws; count values within 1e-9 as ties
   marg <- apply(Tmat, 2, function(col) mean(abs(col) >= abs(col[1]) - 1e-9))
-  c(quadratic = riposte_quadratic(sm$scores, z, block, moments = mom, draws = G)$p.value,
+  c(quadratic = riposte_quadratic(sm$scores, z, block, draws = G)$p.value,
     cauchy    = riposte_cauchy(sm$scores, z, block, draws = G)$p.value,
     diffmeans = marg[["raw"]],
     wilcox    = marg[["rank"]])

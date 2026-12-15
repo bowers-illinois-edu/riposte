@@ -17,6 +17,22 @@
 ## the (divide-by-N) covariance of the treated sums ARE the Strasser-Weber
 ## moments, so the brute force does not reuse riposte_sw_moments().
 
+## The scores riposte_test() passes to riposte_minp(), riposte_max(), and the
+## others: exact fractions computed from the recorded outcomes. Since 0.0.0.9018
+## riposte uses no tie tolerance, so a test of those functions has to give them
+## the scores the package gives them. riposte_score_matrix() returns scores R has
+## rounded, and an assignment and its within-block complement can then differ in
+## the last bit. The brute-force counts below still start from the rounded
+## scores and allow for the rounding themselves.
+recorded_scores <- function(y, block, representations = riposte_reps_default()) {
+  read <- riposte:::riposte_exact_outcomes(y)
+  riposte:::riposte_exact_scores(read$value, read$stored, block, representations)
+}
+
+## Treated sums and quadratic forms computed by R, rounded to 9 decimal places so
+## that values equal on paper are equal numbers before riposte_midp() counts them
+ties_restored <- function(x) { round(x, 9) }
+
 ## mean and covariance of the treated sums over every assignment
 enum_moments <- function(Tmat) {
   mu <- colMeans(Tmat)
@@ -26,10 +42,10 @@ enum_moments <- function(Tmat) {
 
 ## share of entries at least as large as each entry, ties counted, self
 ## included: the ordinary randomization p-value of a statistic for which
-## large values are extreme. Ties within 1e-9 (relative) count as ties; riposte
-## uses sqrt(.Machine$double.eps), about 1.5e-8. The two agree on the test
-## designs, where exact ties (an assignment and its within-block complement)
-## differ only by rounding and distinct values differ by far more than 1e-8.
+## large values are extreme. Values within 1e-9 (relative) count as ties; riposte
+## compares exactly. The two agree on the test designs, where exact ties (an
+## assignment and its within-block complement) differ here only by rounding and
+## distinct values differ by far more than 1e-9.
 share_at_least <- function(a) {
   tol <- 1e-9 * pmax(1, abs(a))
   vapply(seq_along(a), function(i) mean(a >= a[i] - tol[i]), numeric(1))
@@ -44,7 +60,7 @@ brute_member_p <- function(Tmat, rule, alternative = "two.sided", quadratic = FA
   z <- sweep(sweep(Tmat, 2, mom$mu), 2, sqrt(diag(mom$Sigma)), "/")
   directed <- switch(alternative, two.sided = abs(z), greater = z, less = -z)
   P <- switch(rule,
-    midp = apply(Tmat, 2, riposte_midp, alternative = alternative),
+    midp = apply(ties_restored(Tmat), 2, riposte_midp, alternative = alternative),
     randomization = apply(directed, 2, share_at_least),
     asymptotic = if (alternative == "two.sided")
       stats::pchisq(z^2, df = 1, lower.tail = FALSE)
@@ -55,7 +71,7 @@ brute_member_p <- function(Tmat, rule, alternative = "two.sided", quadratic = FA
     cen <- sweep(Tmat, 2, mom$mu)
     q <- rowSums((cen %*% solve(mom$Sigma)) * cen)
     pq <- switch(rule,
-      midp = riposte_midp(q, alternative = "greater"),
+      midp = riposte_midp(ties_restored(q), alternative = "greater"),
       randomization = share_at_least(q),
       asymptotic = stats::pchisq(q, df = ncol(Tmat), lower.tail = FALSE))
     P <- cbind(P, quadratic = pq)
@@ -121,7 +137,7 @@ brute_block_stat <- function(score, block, G) {
 ## values are extreme
 brute_block_p <- function(bs, rule) {
   switch(rule,
-    midp = riposte_midp(bs$stat, alternative = "greater"),
+    midp = riposte_midp(ties_restored(bs$stat), alternative = "greater"),
     randomization = share_at_least(bs$stat),
     asymptotic = stats::pchisq(bs$stat, df = bs$df, lower.tail = FALSE))
 }

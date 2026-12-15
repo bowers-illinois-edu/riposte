@@ -1,6 +1,6 @@
 Package: riposte
 Title: Combined Randomization-Based Tests Across Outcome Representations
-Version: 0.0.0.9017
+Version: 0.0.0.9018
 Authors@R: c(
     person(given = "Jake",
            family = "Bowers",
@@ -29,6 +29,7 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.1.0)
 Imports:
+    gmp,
     MASS,
     stats
 Suggests:

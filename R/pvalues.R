@@ -25,10 +25,10 @@
 #'
 #' The mid-p value is the ordinary upper-tail count minus half the mass at the
 #' observed value: `(# strictly more extreme) + 0.5 * (# tied, including self)`,
-#' divided by `n`. Values within about `1.5e-8` of each other, relative to
-#' their size when it exceeds one, count as tied, because rank scores make many
-#' re-randomizations tie exactly, and floating-point summation in a different
-#' order can separate such ties in their last bits.
+#' divided by `n`. Two values are tied when R stores the same number for both.
+#' R rounds when it adds, so two sums that are equal on paper can be different
+#' numbers in `v`. [riposte_test()] avoids this by adding the outcomes' decimals
+#' exactly before it compares sums.
 #'
 #' @param v numeric vector of a statistic across assignments (observed plus
 #'   draws). Two-sidedness is by `abs(v)`.
@@ -40,12 +40,10 @@ riposte_midp <- function(v, alternative = c("two.sided", "greater", "less")) {
   alternative <- match.arg(alternative)
   a <- switch(alternative, two.sided = abs(v), greater = v, less = -v)
   n <- length(a)
-  ## mid-p: (# strictly more extreme + half the # tied, self included) / n, with
-  ## values within floating-point tolerance of a_i treated as tied with it
-  tol <- riposte_tie_tol(a)
+  ## mid-p: (# strictly more extreme + half the # tied, self included) / n
   sorted <- sort(a)
-  more <- n - findInterval(a + tol, sorted)                      # a_j > a_i + tol
-  at_least <- n - findInterval(a - tol, sorted, left.open = TRUE) # a_j >= a_i - tol
+  more <- n - findInterval(a, sorted)                        # a_j > a_i
+  at_least <- n - findInterval(a, sorted, left.open = TRUE)  # a_j >= a_i
   (more + 0.5 * (at_least - more)) / n
 }
 
@@ -54,31 +52,14 @@ riposte_midp <- function(v, alternative = c("two.sided", "greater", "less")) {
 ## included. The min-p's "randomization" rule uses it, because the guarantee
 ## that the min-p's p-value is at most K times the smallest of its K p-values
 ## needs each share of entries at or below m to be at most m, which this
-## p-value gives and the mid-p value does not. Same tie tolerance as
-## riposte_midp().
+## p-value gives and the mid-p value does not.
 riposte_randp <- function(v, alternative = c("two.sided", "greater", "less")) {
   alternative <- match.arg(alternative)
   a <- switch(alternative, two.sided = abs(v), greater = v, less = -v)
   n <- length(a)
-  tol <- riposte_tie_tol(a)
   sorted <- sort(a)
-  at_least <- n - findInterval(a - tol, sorted, left.open = TRUE) # a_j >= a_i - tol
+  at_least <- n - findInterval(a, sorted, left.open = TRUE)  # a_j >= a_i
   at_least / n
-}
-
-## Tolerance within which another statistic counts as tied with x. Rank scores
-## make many re-randomizations tie exactly in exact arithmetic (an assignment and
-## its within-block complement give treated sums T and -T, for instance), and
-## floating-point arithmetic separates such ties in their last bits; without a
-## tolerance that noise decides whether a tied re-randomization counts as at
-## least as extreme. The tolerance is sqrt(machine epsilon), about 1.5e-8,
-## relative to |x| (absolute below 1), as all.equal() uses: far above rounding
-## noise, far below any difference moving a unit between groups can make. The
-## tolerance belongs at the comparison rather than in the sums, because the
-## quadratic form, the standardized max, and the Cauchy average all round after
-## the sums are formed.
-riposte_tie_tol <- function(x) {
-  sqrt(.Machine$double.eps) * pmax(1, abs(x))
 }
 
 #' Pole-aware Cauchy (ACAT) transform of p-values

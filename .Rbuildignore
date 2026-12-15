@@ -23,3 +23,14 @@
 ^MEMO_paper_changes_2026-11-16\.md$
 ^MEMO_paper_changes_2026-11-16_minp_check\.R$
 ^PLAN_block_statistic_2026-11-16\.md$
+^MEMO_rounding_checks_2026-12-14\.md$
+^CHECK_tie_tolerance_2026-12-14\.R$
+^CHECK_tie_tolerance_2026-12-14_output\.txt$
+^CHECK_normal_dominance_2026-12-14\.R$
+^CHECK_normal_dominance_2026-12-14_output\.txt$
+^MEMO_tie_rule_2026-12-14\.md$
+^CHECK_exact_need_2026-12-14\.R$
+^CHECK_exact_need_2026-12-14_output\.txt$
+^PLAN_exact_ties_2026-12-14\.md$
+^CHECK_decimal_reading_2026-12-14\.R$
+^MEMO_part_b_tests_2026-12-15\.md$

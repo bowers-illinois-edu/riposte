@@ -88,7 +88,7 @@ test_that("the cluster test is exact under full enumeration of cluster assignmen
   expect_gt(diff(range(q)), 1)                       # not the degenerate design
   ## complements tie exactly; count values within 1e-9 as ties, as riposte does
   p_exact <- mean(q >= q[1] - 1e-9)
-  p_rip <- riposte_quadratic(sm$scores, G[, 1], block_c, moments = mom, draws = G)$p.value
+  p_rip <- riposte_quadratic(sm$scores, G[, 1], block_c, draws = G)$p.value
   expect_equal(p_rip, p_exact)
 })
 

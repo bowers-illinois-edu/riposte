@@ -36,7 +36,7 @@ test_that("riposte_capped_cauchy() agrees with the paper's cauchy_combine()", {
                           "Analysis", "simlib", "R", "pvalues.R")
   skip_if_not(file.exists(path.expand(paper_file)), "block_test_power not present")
   paper <- new.env()
-  for (f in c("representations", "minp", "pvalues"))
+  for (f in c("representations", "minp", "minp_normal", "pvalues"))
     sys.source(path.expand(file.path(dirname(paper_file), paste0(f, ".R"))), envir = paper)
   set.seed(11)
   for (i in 1:5) {

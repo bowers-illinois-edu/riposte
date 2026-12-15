@@ -25,10 +25,12 @@ test_that("the hybrid is the share of re-randomizations whose seven-term Cauchy 
   Tm <- riposte_perm_stats(sm$scores, d$Z, b, draws = riposte_block_draws(d$Z, b, 1999L))$stats
   inv <- riposte_std_pinv(mom$Sigma)
   cs <- sweep(sweep(Tm, 2, mom$mu), 2, inv$sd, "/")
-  Q <- rowSums((cs %*% inv$R_pinv) * cs)
-  P <- cbind(apply(Tm, 2, riposte_midp), quadratic = riposte_midp(Q, alternative = "greater"))
-  h <- rowMeans(riposte_acat_term(P))
-  by_hand <- mean(h >= h[1] - riposte_tie_tol(h[1]))
+  Q <- ties_restored(rowSums((cs %*% inv$R_pinv) * cs))
+  P <- cbind(apply(ties_restored(Tm), 2, riposte_midp), quadratic = riposte_midp(Q, alternative = "greater"))
+  ## riposte_test() compares exactly; this count by hand restores the ties that
+  ## R's rounding separates
+  h <- ties_restored(rowMeans(riposte_acat_term(P)))
+  by_hand <- mean(h >= h[1])
 
   res <- riposte_test(Y ~ Z, data = d, statistic = "hybrid", seed = 1)
   expect_equal(res$p.value, by_hand)

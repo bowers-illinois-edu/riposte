@@ -34,16 +34,25 @@ three_block_enumeration <- function(seed = 20261117) {
   sm <- riposte_score_matrix(y, block)
   Tmat <- crossprod(G, sm$scores)
   colnames(Tmat) <- colnames(sm$scores)
-  list(block = block, y = y, G = G, scores = sm$scores, Tmat = Tmat,
+  list(block = block, y = y, G = G, scores = recorded_scores(y, block), Tmat = Tmat,
        rank = within_block_rank(y, block))
 }
 
 ## ---- the statistic -------------------------------------------------------------
 
+## riposte's block statistic at every column of G, as the numbers R stores
+block_stat_of <- function(score, block, G) {
+  exact <- riposte:::riposte_as_exact_scores(cbind(score = score), block)
+  sums <- riposte:::riposte_exact_design_sums(list(), G[, 1], block, NULL, draws = G,
+                                              block_scores = exact)$block_sums$score
+  bs <- riposte:::riposte_exact_block_stat(sums, exact$score, block, G[, 1])
+  list(stat = riposte:::riposte_exact_double(bs$num, bs$den), df = bs$df)
+}
+
 test_that("the block statistic is its formula on a full enumeration", {
   e <- three_block_enumeration()
   bf <- brute_block_stat(e$rank, e$block, e$G)
-  res <- riposte:::riposte_block_squared(e$rank, e$block, e$G)
+  res <- block_stat_of(e$rank, e$block, e$G)
   expect_equal(res$stat, bf$stat, tolerance = 1e-10)
   expect_equal(res$df, 3L)
   ## its null mean over every assignment is the number of blocks: each term is a
@@ -57,7 +66,7 @@ test_that("with one block the block statistic is the square of the standardized 
   y <- rnorm(10)
   G <- enumerate_assignments(block)
   score <- rank(y)
-  res <- riposte:::riposte_block_squared(score, block, G)
+  res <- block_stat_of(score, block, G)
   mom <- enum_moments(crossprod(G, matrix(score - mean(score))))
   t_all <- drop(crossprod(G, score - mean(score)))
   expect_equal(res$stat, (t_all - mom$mu)^2 / drop(mom$Sigma), tolerance = 1e-10)
@@ -72,7 +81,7 @@ test_that("with blocks of two every block's term is 1 at every assignment", {
   block <- factor(rep(1:5, each = 2))
   y <- rnorm(10)
   G <- enumerate_assignments(block)
-  res <- riposte:::riposte_block_squared(y, block, G)
+  res <- block_stat_of(y, block, G)
   expect_equal(res$stat, rep(5, ncol(G)), tolerance = 1e-10)
 })
 
@@ -81,7 +90,7 @@ test_that("a block whose scores all tie, or that has one arm only, is left out",
   score <- c(1, 2, 3, 4,   5, 5, 5, 5,   1, 3, 2, 9)   # block 2 ties throughout
   z <- c(1, 1, 0, 0,   1, 0, 1, 0,   1, 1, 0, 0)
   G <- riposte_block_draws(z, block, 49L)
-  res <- riposte:::riposte_block_squared(score, block, G)
+  res <- block_stat_of(score, block, G)
   expect_equal(res$df, 2L)
   expect_equal(res$stat, brute_block_stat(score, block, G)$stat, tolerance = 1e-10)
 })
@@ -130,7 +139,7 @@ test_that("with the cosine score and the asymptotic rule riposte gives the paper
                          "Analysis", "simlib", "R")
   skip_if_not(dir.exists(path.expand(paper_dir)), "block_test_power not present")
   paper <- new.env()
-  for (f in c("representations", "minp", "pvalues"))
+  for (f in c("representations", "minp", "minp_normal", "pvalues"))
     sys.source(path.expand(file.path(paper_dir, paste0(f, ".R"))), envir = paper)
   ## base-R replacement for the paper's data.table step, as in test-minp-rules.R
   paper$representation_matrix <- function(out, reps = paper$SIX) {
