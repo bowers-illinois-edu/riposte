@@ -24,6 +24,7 @@ riposte_test(
   alternative = c("two.sided", "greater", "less"),
   cauchy_truncation = 0.9,
   cauchy_cap = NULL,
+  decimals = NULL,
   ...,
   gamma = NULL,
   alpha = 0.05
@@ -154,7 +155,8 @@ riposte_test(
   `"permute"` (default) refers every combination to brute-force
   re-randomization (exact). `"asymptotic"` uses a chi-square reference
   for `statistic = "quadratic"`, with degrees of freedom equal to the
-  numerical rank of the permutation covariance. For
+  numerical rank of the permutation covariance (the `"permute"` engine
+  instead counts the representations that enter the quadratic). For
   `statistic = "cauchy"`, it computes each representation's two-sided
   p-value from its squared standardized statistic and a chi-square
   distribution on one degree of freedom, then combines them with the
@@ -227,6 +229,21 @@ riposte_test(
   `NULL` (default) uses `cauchy_truncation` instead. Giving both
   `cauchy_cap` and a `cauchy_truncation` other than 1 is an error. Used
   only with `engine = "asymptotic"`.
+
+- decimals:
+
+  the number of decimal places the outcomes were recorded with, or
+  `NULL` (default). riposte adds outcomes as decimals, without rounding,
+  so that two assignments whose treated sums are equal in the data count
+  as tied. By default it reads each outcome as the decimal R prints at
+  15 significant digits. That recovers an outcome recorded with up to 15
+  digits. It does not recover a difference that R computed: `9.9 - 9.8`
+  prints as `0.0999999999999996`. For outcomes such as post minus pre,
+  give the number of decimal places, and riposte rounds each outcome to
+  them. With `clusters` and the default `cluster_agg`, riposte reads the
+  units' outcomes and averages them exactly. The printed result says how
+  the outcomes were read. Not available with `gamma` or
+  `statistic = "adaptive"`.
 
 - ...:
 
@@ -352,6 +369,7 @@ d$outcome <- rnorm(40) + 0.8 * d$treated
 riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1)
 #> riposte test of the sharp null of no effect
 #>   40 units in 4 blocks; 499 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 7 p-values (mid-p values; quadratic combination included)
 #>   statistic = 0.0070,  p-value = 0.0420
@@ -362,6 +380,7 @@ riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1,
              minp = riposte_minp_control(pvalue = "randomization"))
 #> riposte test of the sharp null of no effect
 #>   40 units in 4 blocks; 499 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 7 p-values (randomization p-values; quadratic combination included)
 #>   statistic = 0.0080,  p-value = 0.0420
@@ -373,6 +392,7 @@ riposte_test(outcome ~ treated | block, data = d, representations = raw,
              nresample = 499, seed = 1)
 #> riposte test of the sharp null of no effect
 #>   40 units in 4 blocks; 499 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 2 p-values (mid-p values; quadratic combination included)
 #>   statistic = 0.0070,  p-value = 0.0080
@@ -383,6 +403,7 @@ riposte_test(outcome ~ treated | block, data = d, representations = raw,
              seed = 1)
 #> riposte test of the sharp null of no effect
 #>   40 units in 4 blocks; 499 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: max
 #>   alternative: greater (treated-score sums above their re-randomization mean)
 #>   statistic = 2.6191,  p-value = 0.0040
@@ -392,6 +413,7 @@ riposte_test(outcome ~ treated | block, data = d, statistic = "screen",
              nresample = 499, seed = 1)
 #> riposte test of the sharp null of no effect
 #>   40 units in 4 blocks; 499 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   screen (shrink, lambda = 0.008); condition number 130.6
 #>   combination: quadratic
 #>   statistic = 7.8875,  p-value = 0.2280

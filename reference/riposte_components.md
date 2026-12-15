@@ -15,6 +15,7 @@ riposte_components(
   cluster_agg = mean,
   seed = NULL,
   alternative = c("two.sided", "greater", "less"),
+  decimals = NULL,
   ...
 )
 ```
@@ -64,6 +65,11 @@ riposte_components(
 
   `"two.sided"` (default), `"greater"`, or `"less"`: the direction of
   each representation's mid-p value; see
+  [`riposte_test()`](https://bowers-illinois-edu.github.io/riposte/reference/riposte_test.md).
+
+- decimals:
+
+  the number of decimal places the outcomes were recorded with; see
   [`riposte_test()`](https://bowers-illinois-edu.github.io/riposte/reference/riposte_test.md).
 
 - ...:

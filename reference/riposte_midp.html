@@ -19,7 +19,7 @@ transform never reaches a pole."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">riposte</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9017</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,10 +84,10 @@ Without ties, the <code>"greater"</code> and <code>"less"</code> values add to o
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The mid-p value is the ordinary upper-tail count minus half the mass at the
 observed value: <code>(# strictly more extreme) + 0.5 * (# tied, including self)</code>,
-divided by <code>n</code>. Values within about <code>1.5e-8</code> of each other, relative to
-their size when it exceeds one, count as tied, because rank scores make many
-re-randomizations tie exactly, and floating-point summation in a different
-order can separate such ties in their last bits.</p>
+divided by <code>n</code>. Two values are tied when R stores the same number for both.
+R rounds when it adds, so two sums that are equal on paper can be different
+numbers in <code>v</code>. <code><a href="riposte_test.html">riposte_test()</a></code> avoids this by adding the outcomes' decimals
+exactly before it compares sums.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

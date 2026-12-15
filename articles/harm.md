@@ -215,6 +215,7 @@ one_sided <- riposte_test(food ~ strict | office, data = pilot,
 one_sided
 #> riposte test of the sharp null of no effect
 #>   800 units in 20 blocks; 999 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: max
 #>   alternative: less (treated-score sums below their re-randomization mean)
 #>   statistic = 2.1534,  p-value = 0.0380
@@ -240,6 +241,7 @@ riposte_components(food ~ strict | office, data = pilot,
                    nresample = 999, seed = 1)
 #> riposte components
 #>   800 units in 20 blocks; 999 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   condition number of the representation correlations: 74.8
 #>   representation one-sided (less) mid-p p-values:
 #>     polylow5         0.0235

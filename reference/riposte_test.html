@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">riposte</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9017</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,6 +60,7 @@
 <span>  alternative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"two.sided"</span>, <span class="st">"greater"</span>, <span class="st">"less"</span><span class="op">)</span>,</span>
 <span>  cauchy_truncation <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  cauchy_cap <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  decimals <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  gamma <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span></span>
@@ -179,7 +180,9 @@ With <code>engine = "asymptotic"</code> only the min-p uses random draws.</p></d
 <dd><p><code>"permute"</code> (default) refers every combination to brute-force
 re-randomization (exact). <code>"asymptotic"</code> uses a chi-square reference for
 <code>statistic = "quadratic"</code>, with degrees of freedom equal to the numerical
-rank of the permutation covariance. For <code>statistic = "cauchy"</code>, it computes
+rank of the permutation covariance (the
+<code>"permute"</code> engine instead counts the representations that enter the
+quadratic). For <code>statistic = "cauchy"</code>, it computes
 each representation's two-sided p-value from its squared standardized
 statistic and a chi-square distribution on one degree of freedom, then
 combines them with the truncated Cauchy combination of Gui, Jiang, and Wang
@@ -245,6 +248,20 @@ reproduces the paper's Cauchy and hybrid p-values; see
 <code><a href="riposte_capped_cauchy.html">riposte_capped_cauchy()</a></code>. <code>NULL</code> (default) uses <code>cauchy_truncation</code>
 instead. Giving both <code>cauchy_cap</code> and a <code>cauchy_truncation</code> other than 1
 is an error. Used only with <code>engine = "asymptotic"</code>.</p></dd>
+
+
+<dt id="arg-decimals">decimals<a class="anchor" aria-label="anchor" href="#arg-decimals"></a></dt>
+<dd><p>the number of decimal places the outcomes were recorded with,
+or <code>NULL</code> (default). riposte adds outcomes as decimals, without rounding, so
+that two assignments whose treated sums are equal in the data count as tied.
+By default it reads each outcome as the decimal R prints at 15 significant
+digits. That recovers an outcome recorded with up to 15 digits. It does not
+recover a difference that R computed: <code>9.9 - 9.8</code> prints as
+<code>0.0999999999999996</code>. For outcomes such as post minus pre, give the number of
+decimal places, and riposte rounds each outcome to them. With <code>clusters</code> and
+the default <code>cluster_agg</code>, riposte reads the units' outcomes and averages
+them exactly. The printed result says how the outcomes were read. Not
+available with <code>gamma</code> or <code>statistic = "adaptive"</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -355,6 +372,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-in"><span><span class="fu">riposte_test</span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">|</span> <span class="va">block</span>, data <span class="op">=</span> <span class="va">d</span>, nresample <span class="op">=</span> <span class="fl">499</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> riposte test of the sharp null of no effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 units in 4 blocks; 499 re-randomizations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: minp</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   min-p over 7 p-values (mid-p values; quadratic combination included)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0070,  p-value = 0.0420</span>
@@ -365,6 +383,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-in"><span>             minp <span class="op">=</span> <span class="fu"><a href="riposte_minp_control.html">riposte_minp_control</a></span><span class="op">(</span>pvalue <span class="op">=</span> <span class="st">"randomization"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> riposte test of the sharp null of no effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 units in 4 blocks; 499 re-randomizations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: minp</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   min-p over 7 p-values (randomization p-values; quadratic combination included)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0080,  p-value = 0.0420</span>
@@ -376,6 +395,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-in"><span>             nresample <span class="op">=</span> <span class="fl">499</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> riposte test of the sharp null of no effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 units in 4 blocks; 499 re-randomizations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: minp</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   min-p over 2 p-values (mid-p values; quadratic combination included)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0070,  p-value = 0.0080</span>
@@ -386,6 +406,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-in"><span>             seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> riposte test of the sharp null of no effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 units in 4 blocks; 499 re-randomizations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: max</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   alternative: greater (treated-score sums above their re-randomization mean)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 2.6191,  p-value = 0.0040</span>
@@ -395,6 +416,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-in"><span>             nresample <span class="op">=</span> <span class="fl">499</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> riposte test of the sharp null of no effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 units in 4 blocks; 499 re-randomizations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   screen (shrink, lambda = 0.008); condition number 130.6</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: quadratic</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 7.8875,  p-value = 0.2280</span>

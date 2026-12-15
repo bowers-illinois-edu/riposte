@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">riposte</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9017</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -120,6 +120,7 @@ combines them:</p>
 <span><span class="va">result</span></span>
 <span><span class="co">#&gt; riposte test of the sharp null of no effect</span></span>
 <span><span class="co">#&gt;   360 units in 12 blocks; 999 re-randomizations</span></span>
+<span><span class="co">#&gt;   outcomes: each outcome read as the decimal R prints at 15 significant digits</span></span>
 <span><span class="co">#&gt;   combination: minp</span></span>
 <span><span class="co">#&gt;   min-p over 7 p-values (mid-p values; quadratic combination included)</span></span>
 <span><span class="co">#&gt;   statistic = 0.0005,  p-value = 0.0030</span></span></code></pre></div>
@@ -165,6 +166,7 @@ Cauchy distribution for the Cauchy statistic.</p>
 <span><span class="co">#&gt; riposte test of the sharp null of no effect</span></span>
 <span><span class="co">#&gt;   360 units in 12 blocks</span></span>
 <span><span class="co">#&gt;   asymptotic engine (chi-square, df = 6; no re-randomization)</span></span>
+<span><span class="co">#&gt;   outcomes: each outcome read as the decimal R prints at 15 significant digits</span></span>
 <span><span class="co">#&gt;   combination: quadratic</span></span>
 <span><span class="co">#&gt;   statistic = 41.5313,  approximate p-value = 2.27523e-07</span></span>
 <span><span class="fu"><a href="../reference/riposte_test.html">riposte_test</a></span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">|</span> <span class="va">block</span>, data <span class="op">=</span> <span class="va">dat</span>,</span>
@@ -172,6 +174,7 @@ Cauchy distribution for the Cauchy statistic.</p>
 <span><span class="co">#&gt; riposte test of the sharp null of no effect</span></span>
 <span><span class="co">#&gt;   360 units in 12 blocks</span></span>
 <span><span class="co">#&gt;   asymptotic engine (standard Cauchy; no re-randomization)</span></span>
+<span><span class="co">#&gt;   outcomes: each outcome read as the decimal R prints at 15 significant digits</span></span>
 <span><span class="co">#&gt;   combination: cauchy</span></span>
 <span><span class="co">#&gt;   statistic = 372593114.2778,  approximate p-value = 9.49233e-10</span></span></code></pre></div>
 <p>For the quadratic approximation, the degrees of freedom are the
@@ -234,6 +237,7 @@ asymptotic p-values used in the example above:</p>
 <span>                   nresample <span class="op">=</span> <span class="fl">999</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; riposte components</span></span>
 <span><span class="co">#&gt;   360 units in 12 blocks; 999 re-randomizations</span></span>
+<span><span class="co">#&gt;   outcomes: each outcome read as the decimal R prints at 15 significant digits</span></span>
 <span><span class="co">#&gt;   condition number of the representation correlations: 235.0</span></span>
 <span><span class="co">#&gt;   representation two-sided mid-p p-values:</span></span>
 <span><span class="co">#&gt;     raw              0.6835</span></span>
@@ -382,6 +386,7 @@ and one at a time:</p>
 <span>             representations <span class="op">=</span> <span class="fu"><a href="../reference/riposte_poly_reps.html">riposte_poly_reps</a></span><span class="op">(</span><span class="op">)</span>, nresample <span class="op">=</span> <span class="fl">999</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; riposte test of the sharp null of no effect</span></span>
 <span><span class="co">#&gt;   360 units in 12 blocks; 999 re-randomizations</span></span>
+<span><span class="co">#&gt;   outcomes: each outcome read as the decimal R prints at 15 significant digits</span></span>
 <span><span class="co">#&gt;   combination: minp</span></span>
 <span><span class="co">#&gt;   min-p over 6 p-values (mid-p values; quadratic combination included)</span></span>
 <span><span class="co">#&gt;   statistic = 0.0005,  p-value = 0.0030</span></span>
@@ -389,6 +394,7 @@ and one at a time:</p>
 <span>                   representations <span class="op">=</span> <span class="fu"><a href="../reference/riposte_poly_reps.html">riposte_poly_reps</a></span><span class="op">(</span><span class="op">)</span>, nresample <span class="op">=</span> <span class="fl">999</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; riposte components</span></span>
 <span><span class="co">#&gt;   360 units in 12 blocks; 999 re-randomizations</span></span>
+<span><span class="co">#&gt;   outcomes: each outcome read as the decimal R prints at 15 significant digits</span></span>
 <span><span class="co">#&gt;   condition number of the representation correlations: 134869.4</span></span>
 <span><span class="co">#&gt;   representation two-sided mid-p p-values:</span></span>
 <span><span class="co">#&gt;     poly2            0.9375</span></span>
@@ -519,6 +525,7 @@ shrinking. A set chosen this way, for these blocks of 30:</p>
 <span>             nresample <span class="op">=</span> <span class="fl">999</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; riposte test of the sharp null of no effect</span></span>
 <span><span class="co">#&gt;   360 units in 12 blocks; 999 re-randomizations</span></span>
+<span><span class="co">#&gt;   outcomes: each outcome read as the decimal R prints at 15 significant digits</span></span>
 <span><span class="co">#&gt;   combination: minp</span></span>
 <span><span class="co">#&gt;   min-p over 4 p-values (mid-p values; quadratic combination included)</span></span>
 <span><span class="co">#&gt;   statistic = 0.0005,  p-value = 0.0040</span></span></code></pre></div>
@@ -553,6 +560,7 @@ out when you add polynomial scores to the six:</p>
 <span>             nresample <span class="op">=</span> <span class="fl">999</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; riposte test of the sharp null of no effect</span></span>
 <span><span class="co">#&gt;   360 units in 12 blocks; 999 re-randomizations</span></span>
+<span><span class="co">#&gt;   outcomes: each outcome read as the decimal R prints at 15 significant digits</span></span>
 <span><span class="co">#&gt;   combination: minp</span></span>
 <span><span class="co">#&gt;   min-p over 9 p-values (mid-p values; quadratic combination included)</span></span>
 <span><span class="co">#&gt;   statistic = 0.0005,  p-value = 0.0050</span></span></code></pre></div>

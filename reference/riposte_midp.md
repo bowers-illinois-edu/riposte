@@ -36,7 +36,9 @@ Without ties, the `"greater"` and `"less"` values add to one.
 The mid-p value is the ordinary upper-tail count minus half the mass at
 the observed value:
 `(# strictly more extreme) + 0.5 * (# tied, including self)`, divided by
-`n`. Values within about `1.5e-8` of each other, relative to their size
-when it exceeds one, count as tied, because rank scores make many
-re-randomizations tie exactly, and floating-point summation in a
-different order can separate such ties in their last bits.
+`n`. Two values are tied when R stores the same number for both. R
+rounds when it adds, so two sums that are equal on paper can be
+different numbers in `v`.
+[`riposte_test()`](https://bowers-illinois-edu.github.io/riposte/reference/riposte_test.md)
+avoids this by adding the outcomes' decimals exactly before it compares
+sums.

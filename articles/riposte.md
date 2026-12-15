@@ -64,6 +64,7 @@ result <- riposte_test(outcome ~ treated | block, data = dat,
 result
 #> riposte test of the sharp null of no effect
 #>   360 units in 12 blocks; 999 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 7 p-values (mid-p values; quadratic combination included)
 #>   statistic = 0.0005,  p-value = 0.0030
@@ -117,6 +118,7 @@ riposte_test(outcome ~ treated | block, data = dat,
 #> riposte test of the sharp null of no effect
 #>   360 units in 12 blocks
 #>   asymptotic engine (chi-square, df = 6; no re-randomization)
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: quadratic
 #>   statistic = 41.5313,  approximate p-value = 2.27523e-07
 riposte_test(outcome ~ treated | block, data = dat,
@@ -124,6 +126,7 @@ riposte_test(outcome ~ treated | block, data = dat,
 #> riposte test of the sharp null of no effect
 #>   360 units in 12 blocks
 #>   asymptotic engine (standard Cauchy; no re-randomization)
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: cauchy
 #>   statistic = 372593114.2778,  approximate p-value = 9.49233e-10
 ```
@@ -191,6 +194,7 @@ riposte_components(outcome ~ treated | block, data = dat,
                    nresample = 999, seed = 1)
 #> riposte components
 #>   360 units in 12 blocks; 999 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   condition number of the representation correlations: 235.0
 #>   representation two-sided mid-p p-values:
 #>     raw              0.6835
@@ -342,6 +346,7 @@ riposte_test(outcome ~ treated | block, data = dat,
              representations = riposte_poly_reps(), nresample = 999, seed = 1)
 #> riposte test of the sharp null of no effect
 #>   360 units in 12 blocks; 999 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 6 p-values (mid-p values; quadratic combination included)
 #>   statistic = 0.0005,  p-value = 0.0030
@@ -349,6 +354,7 @@ riposte_components(outcome ~ treated | block, data = dat,
                    representations = riposte_poly_reps(), nresample = 999, seed = 1)
 #> riposte components
 #>   360 units in 12 blocks; 999 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   condition number of the representation correlations: 134869.4
 #>   representation two-sided mid-p p-values:
 #>     poly2            0.9375
@@ -469,6 +475,7 @@ riposte_test(outcome ~ treated | block, data = dat,
              nresample = 999, seed = 1)
 #> riposte test of the sharp null of no effect
 #>   360 units in 12 blocks; 999 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 4 p-values (mid-p values; quadratic combination included)
 #>   statistic = 0.0005,  p-value = 0.0040
@@ -499,6 +506,7 @@ riposte_test(outcome ~ treated | block, data = dat,
              nresample = 999, seed = 1)
 #> riposte test of the sharp null of no effect
 #>   360 units in 12 blocks; 999 re-randomizations
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 9 p-values (mid-p values; quadratic combination included)
 #>   statistic = 0.0005,  p-value = 0.0050
