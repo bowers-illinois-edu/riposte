@@ -9,8 +9,8 @@
 ## the user supplies is a function riposte cannot read, so its scores are taken
 ## as R stores them, which are exact fractions too.
 
-## order of exact values, through their doubles. Two different 15-digit
-## decimals have different doubles, so the doubles order the exact values.
+## We order the recorded outcomes as R numbers. For derived quantities
+## such as absolute deviations, riposte_exact_median checks this order.
 riposte_exact_order <- function(v) {
   order(as.numeric(v))
 }
@@ -35,9 +35,28 @@ riposte_exact_mean_dist <- function(v) {
 }
 
 riposte_exact_median <- function(v) {
-  s <- v[riposte_exact_order(v)]
-  n <- length(s)
-  if (n %% 2L == 1L) { s[(n + 1L) / 2L] } else { (s[n / 2L] + s[n / 2L + 1L]) / 2 }
+  n <- length(v)
+  # In a matched pair both values enter the median, in either order.
+  if (n <= 2L) { return(sum(v) / n) }
+
+  # Distinct absolute deviations can round to the same R number.
+  # Check the proposed middle values against the original fractions.
+  positions <- unique(c((n + 1L) %/% 2L, n %/% 2L + 1L))
+  middle <- riposte_exact_order(v)[positions]
+  for (i in seq_along(positions)) {
+    j <- positions[i]
+    x <- v[middle[i]]
+    # A tie at position j is valid if fewer than j values are smaller
+    # and at least j values are at most x.
+    if (sum(v < x) >= j || sum(v <= x) < j) {
+      # Only here do we need to order all the exact numerators.
+      den <- riposte_exact_lcm(gmp::denominator(v))
+      counts <- riposte_exact_counts(gmp::numerator(v * den))
+      middle <- order(-counts$more)[positions]
+      break
+    }
+  }
+  sum(v[middle]) / length(positions)
 }
 
 riposte_exact_abs <- function(v) {
