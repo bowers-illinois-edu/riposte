@@ -19,11 +19,12 @@ riposte is not on CRAN. Install the development version from GitHub:
 remotes::install_github("bowers-illinois-edu/riposte")
 ```
 
-The optional saddlepoint engine also needs the `fastperm` package:
+For `engine = "saddlepoint"`, install the version of `fastRI` below. The
+default permutation test works without it.
 
 ``` r
 
-remotes::install_github("bowers-illinois-edu/fastperm")
+remotes::install_github("bowers-illinois-edu/fastRI@b3fba6da2dac429761b731db021bbe87dc6872e9")
 ```
 
 ## What it does
