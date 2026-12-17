@@ -119,7 +119,7 @@ combines them with the truncated Cauchy combination of Gui, Jiang, and Wang
 (2025); see \code{cauchy_truncation}. For \code{statistic = "hybrid"}, it adds the
 chi-square p-value of the quadratic to those p-values before combining.
 These are approximations, available without \code{adjust}, and do not require
-\code{coin} or \code{fastperm}. For \code{statistic = "max"}, it refers the largest
+\code{coin} or \code{fastRI}. For \code{statistic = "max"}, it refers the largest
 standardized statistic (the largest absolute one for a two-sided test) to
 the joint normal distribution of the standardized statistics, with their
 null correlation matrix, as Rosenbaum (2012a) does; this needs the
@@ -130,15 +130,16 @@ refers the smallest to \code{nresample} draws of the standardized statistics
 approximation, instead of to redrawn assignments; under the normal model
 each formula p-value is exactly uniform, so \code{minp}'s \code{pvalue} setting does
 not apply. The screen has no large-sample version.
-\code{"saddlepoint"} computes the combination with no
-re-randomization, via \code{fastperm}: the unadjusted Cauchy (each representation's
-marginal saddlepoint p-value combined by the Liu-Xie analytic tail), the
-unadjusted quadratic (the omnibus \code{Q} referred to fastperm's multivariate
-saddlepoint M2, feasible for a few representations), or \code{"screen"}, which uses
-the permutation \code{Sigma} to choose between them (and to regularize a
-rank-deficient metric). It is an approximation, supports \code{statistic} other than
-\code{"max"} without \code{adjust}, and requires the \code{fastperm} package (the quadratic
-needs a \code{fastperm} with \code{fastperm_spa_quadratic}).}
+\code{"saddlepoint"} uses \code{fastRI} without drawing assignments. For
+\code{"cauchy"}, fastRI counts ties exactly at the smallest and largest
+possible sums. It approximates interior tails. The combined Cauchy
+p-value remains approximate. For \code{"quadratic"}, fastRI uses a Gaussian
+approximation at or below the null mean of \code{Q} and a multivariate
+saddlepoint above it. This calculation is feasible for a few
+representations. The \code{"screen"} uses the permutation covariance to
+choose a combination or regularize the quadratic. Only these three
+combinations are available, all without \code{adjust}. See the README
+for installation instructions.}
 
 \item{alternative}{\code{"two.sided"} (default) counts evidence in either
 direction. \code{"greater"} counts only treated-score sums above their

@@ -1,3 +1,11 @@
+# riposte (development version)
+
+* For `engine = "saddlepoint"`, riposte now calls `fastRI` (formerly
+  `fastperm`). At the smallest and largest possible treated sums,
+  fastRI counts every assignment tied at the extreme. This can change
+  Cauchy p-values. The default permutation test still works without
+  either package.
+
 # riposte 0.0.0.9018
 
 * `riposte_test()` and `riposte_components()` now compare re-randomizations

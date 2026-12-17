@@ -1,14 +1,13 @@
 ## The optional saddlepoint engine computes a combination without re-randomizing.
 ## Two combinations are draws-free: the UNADJUSTED Cauchy (each representation's
-## two-sided permutation p-value from fastperm's scalar saddlepoint, combined by the
+## two-sided permutation p-value from fastRI's scalar saddlepoint, combined by the
 ## Liu-Xie analytic tail) and the UNADJUSTED quadratic (the Hansen-Bowers omnibus
 ## Q = (T - mu)' Sigma^{-1} (T - mu), whose within-block permutation tail comes from
-## fastperm's multivariate saddlepoint, M2). These tests fix the contract: the
+## fastRI's multivariate saddlepoint, M2). These tests fix the contract: the
 ## saddlepoint marginals must match the brute-force permutation marginals, the
 ## combined p-values must be valid probabilities tracking their permutation
 ## counterparts, and the engine must refuse the cases it does not yet support. All
-## require fastperm to be installed (and M2 needs a fastperm with
-## fastperm_spa_quadratic, i.e. the route-b feature).
+## require fastRI. Both functions are part of its public interface.
 
 ## a block-randomized data frame with a sharp signal
 mk_df <- function(nb = 20L, bs = 6L, m = 3L, tau = 0.4, seed = 1L) {
@@ -21,7 +20,7 @@ mk_df <- function(nb = 20L, bs = 6L, m = 3L, tau = 0.4, seed = 1L) {
 }
 
 test_that("saddlepoint marginals match the brute-force two-sided mid-p", {
-  skip_if_not_installed("fastperm")
+  skip_if_not_installed("fastRI")
   ## a representative design (saddlepoint accuracy is O(n^-3/2), so a too-small
   ## design overstates the gap); 30 blocks of 10 is closer to riposte's use
   d <- mk_df(nb = 30L, bs = 10L, m = 5L)
@@ -36,8 +35,8 @@ test_that("saddlepoint marginals match the brute-force two-sided mid-p", {
   expect_lt(max(abs(spa$component_p - brute_midp)), 0.02)
 })
 
-test_that("the saddlepoint Cauchy p-value is valid and tracks the permutation one", {
-  skip_if_not_installed("fastperm")
+test_that("the saddlepoint Cauchy p-value tracks the permutation one in a blocked experiment", {
+  skip_if_not_installed("fastRI")
   d <- mk_df()
   p_perm <- riposte_test(y ~ z | block, d, statistic = "cauchy",
                          engine = "permute", nresample = 4999L)$p.value
@@ -51,9 +50,7 @@ test_that("the saddlepoint Cauchy p-value is valid and tracks the permutation on
 })
 
 test_that("the saddlepoint engine computes a draws-free quadratic that tracks permute", {
-  skip_if_not_installed("fastperm")
-  skip_if_not(exists("fastperm_spa_quadratic", where = asNamespace("fastperm")),
-              "fastperm lacks fastperm_spa_quadratic (needs the route-b feature)")
+  skip_if_not_installed("fastRI")
   ## few representations so the tensor Gauss-Hermite grid is feasible: M2 is the
   ## small-r engine (many representations are the unbuilt sparse-grid/QMC regime)
   reps <- riposte_reps_default()[c("raw", "rank")]
@@ -73,9 +70,7 @@ test_that("the saddlepoint engine computes a draws-free quadratic that tracks pe
 })
 
 test_that("the saddlepoint screen chooses a draws-free combination and tracks permute", {
-  skip_if_not_installed("fastperm")
-  skip_if_not(exists("fastperm_spa_quadratic", where = asNamespace("fastperm")),
-              "fastperm lacks fastperm_spa_quadratic (needs the route-b feature)")
+  skip_if_not_installed("fastRI")
   ## few representations so the screen's quadratic branch is grid-feasible
   reps <- riposte_reps_default()[c("raw", "rank")]
   d <- mk_df(nb = 30L, bs = 10L, m = 5L)
@@ -91,9 +86,7 @@ test_that("the saddlepoint screen chooses a draws-free combination and tracks pe
 })
 
 test_that("the saddlepoint screen survives a rank-deficient set instead of crashing", {
-  skip_if_not_installed("fastperm")
-  skip_if_not(exists("fastperm_spa_quadratic", where = asNamespace("fastperm")),
-              "fastperm lacks fastperm_spa_quadratic (needs the route-b feature)")
+  skip_if_not_installed("fastRI")
   ## a collinear pair makes Sigma singular (the case that motivates the screen):
   ## the screen must regularize (shrink) or fall back to the Cauchy (threshold),
   ## not invert a singular metric
@@ -106,7 +99,7 @@ test_that("the saddlepoint screen survives a rank-deficient set instead of crash
 })
 
 test_that("the saddlepoint engine refuses max, adjustment, and too-large r", {
-  skip_if_not_installed("fastperm")
+  skip_if_not_installed("fastRI")
   d <- mk_df()
   d$x <- rnorm(nrow(d))
   ## the max needs a joint (multivariate-max) saddlepoint not yet built
@@ -117,8 +110,6 @@ test_that("the saddlepoint engine refuses max, adjustment, and too-large r", {
                             engine = "saddlepoint", adjust = ~ x), "saddlepoint")
   ## the quadratic saddlepoint is a tensor grid feasible only for a few
   ## representations; a high-rank set must point the user at the permute engine
-  skip_if_not(exists("fastperm_spa_quadratic", where = asNamespace("fastperm")),
-              "fastperm lacks fastperm_spa_quadratic (needs the route-b feature)")
   poly <- list(p1 = function(y) y,      p2 = function(y) y^2,
                p3 = function(y) y^3,    p4 = function(y) y^4,
                p5 = function(y) abs(y))

@@ -4,12 +4,11 @@
 # relevant targets set for you.
 
 RSCRIPT := Rscript
-# Source dir for the sibling fastperm package (Suggests + Remotes). Override to
-# the route-b worktree: make fastperm-local FASTPERM_SRC=../fastperm-route-b
-FASTPERM_SRC := ../fastperm
+# Set FASTRI_SRC to install a different checkout of the optional package.
+FASTRI_SRC := ../fastRI
 
 .DEFAULT_GOAL := help
-.PHONY: help deps document test test-fast check build install fastperm-local vignettes site coverage clean
+.PHONY: help deps document test test-fast check build install fastRI-local vignettes site coverage clean
 
 help: ## List the available targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -36,8 +35,8 @@ build: document ## Build the source tarball
 install: document ## Install riposte into the local library
 	$(RSCRIPT) -e 'devtools::install(upgrade=FALSE)'
 
-fastperm-local: ## (Re)install sibling fastperm from local source (not GitHub); see FASTPERM_SRC
-	$(RSCRIPT) -e 'devtools::install("$(FASTPERM_SRC)", upgrade="never", quick=TRUE)'
+fastRI-local: ## (Re)install sibling fastRI from local source (not GitHub); see FASTRI_SRC
+	$(RSCRIPT) -e 'devtools::install("$(FASTRI_SRC)", upgrade="never", quick=TRUE)'
 
 vignettes: ## Build the vignettes
 	$(RSCRIPT) -e 'devtools::build_vignettes()'

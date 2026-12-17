@@ -143,7 +143,7 @@ test_that("the min-p's settings carry through covariance adjustment", {
 ## ---- the other engines -----------------------------------------------------------
 
 test_that("the saddlepoint engine keeps the screen as its default", {
-  skip_if_not_installed("fastperm")
+  skip_if_not_installed("fastRI")
   ## two representations, because the quadratic saddlepoint works only for a
   ## few (see test-saddlepoint-engine.R)
   dat <- minp_interface_design(8)

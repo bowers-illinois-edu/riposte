@@ -100,7 +100,7 @@
 #'   (2025); see `cauchy_truncation`. For `statistic = "hybrid"`, it adds the
 #'   chi-square p-value of the quadratic to those p-values before combining.
 #'   These are approximations, available without `adjust`, and do not require
-#'   `coin` or `fastperm`. For `statistic = "max"`, it refers the largest
+#'   `coin` or `fastRI`. For `statistic = "max"`, it refers the largest
 #'   standardized statistic (the largest absolute one for a two-sided test) to
 #'   the joint normal distribution of the standardized statistics, with their
 #'   null correlation matrix, as Rosenbaum (2012a) does; this needs the
@@ -111,15 +111,16 @@
 #'   approximation, instead of to redrawn assignments; under the normal model
 #'   each formula p-value is exactly uniform, so `minp`'s `pvalue` setting does
 #'   not apply. The screen has no large-sample version.
-#'   `"saddlepoint"` computes the combination with no
-#'   re-randomization, via `fastperm`: the unadjusted Cauchy (each representation's
-#'   marginal saddlepoint p-value combined by the Liu-Xie analytic tail), the
-#'   unadjusted quadratic (the omnibus `Q` referred to fastperm's multivariate
-#'   saddlepoint M2, feasible for a few representations), or `"screen"`, which uses
-#'   the permutation `Sigma` to choose between them (and to regularize a
-#'   rank-deficient metric). It is an approximation, supports `statistic` other than
-#'   `"max"` without `adjust`, and requires the `fastperm` package (the quadratic
-#'   needs a `fastperm` with `fastperm_spa_quadratic`).
+#'   `"saddlepoint"` uses `fastRI` without drawing assignments. For
+#'   `"cauchy"`, fastRI counts ties exactly at the smallest and largest
+#'   possible sums. It approximates interior tails. The combined Cauchy
+#'   p-value remains approximate. For `"quadratic"`, fastRI uses a Gaussian
+#'   approximation at or below the null mean of `Q` and a multivariate
+#'   saddlepoint above it. This calculation is feasible for a few
+#'   representations. The `"screen"` uses the permutation covariance to
+#'   choose a combination or regularize the quadratic. Only these three
+#'   combinations are available, all without `adjust`. See the README
+#'   for installation instructions.
 #' @param cauchy_truncation the share \eqn{t} of the Cauchy distribution kept by
 #'   the large-sample Cauchy combination and hybrid, in (0, 1\]; 0.9 by default.
 #'   Each p-value \eqn{p} is converted to \eqn{\tan((0.5 - t p)\pi)} as in Gui,
@@ -402,7 +403,7 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
   }
 
   ## the saddlepoint engine refers the Cauchy, the quadratic, and the screen's
-  ## choice between them to fastperm without re-randomizing; the max needs a joint
+  ## choice between them to fastRI without re-randomizing; the max needs a joint
   ## saddlepoint not yet built, and adjustment is not available draws-free
   if (engine == "saddlepoint") {
     if (statistic == "hybrid")

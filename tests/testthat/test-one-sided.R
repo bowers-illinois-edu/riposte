@@ -207,17 +207,18 @@ test_that("the quadratic and the screen refuse a one-sided alternative", {
 })
 
 test_that("the saddlepoint Cauchy uses one-sided saddlepoint marginals", {
-  skip_if_not_installed("fastperm")
+  skip_if_not_installed("fastRI")
   d <- one_sided_design(6, B = 20L, nb = 10L)
   dat <- data.frame(y = d$y, z = d$z, b = d$block)
   low <- riposte_poly_reps(c(2, 5), tail = "lower")
   res <- riposte_test(y ~ z | b, dat, representations = low, statistic = "cauchy",
                       engine = "saddlepoint", alternative = "less")
-  ## each marginal is fastperm's one-sided "less" tail of the treated sum
+  ## each marginal is fastRI's one-sided "less" tail of the treated sum
   sm <- riposte_score_matrix(d$y, d$block, low)
-  p_each <- vapply(seq_len(ncol(sm$scores)), function(j)
-    fastperm::fastperm_spa_linear(sm$scores[, j], d$z, d$block,
-                                  alternative = "less")$p.value, numeric(1))
+  p_each <- vapply(seq_len(ncol(sm$scores)), function(j) {
+    fastRI::fastperm_spa_linear(sm$scores[, j], d$z, d$block,
+                                alternative = "less")$p.value
+  }, numeric(1))
   expect_equal(unname(res$component_p), p_each)
   expect_equal(res$p.value, 0.5 - atan(mean(riposte_acat_term(p_each))) / pi)
   ## and it tracks the permutation one-sided Cauchy
