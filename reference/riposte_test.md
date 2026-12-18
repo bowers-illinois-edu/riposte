@@ -27,7 +27,8 @@ riposte_test(
   decimals = NULL,
   ...,
   gamma = NULL,
-  alpha = 0.05
+  alpha = 0.05,
+  sampler = "riposte"
 )
 ```
 
@@ -274,6 +275,15 @@ riposte_test(
   see
   [`riposte_adaptive_pvalue()`](https://bowers-illinois-edu.github.io/riposte/reference/riposte_adaptive_pvalue.md).
 
+- sampler:
+
+  The default `"riposte"` preserves earlier seeded draws. For an
+  unadjusted minimum-p permutation test, `"fastRI"` uses the
+  `cpp_smaller` sampler in fastRI 0.0.0.9007 or later. Both samplers
+  preserve the treated count in each block and draw whole clusters when
+  you specify `clusters`. Record the sampler and seed together. The same
+  seed can give different assignments across samplers.
+
 ## Value
 
 an object with the observed statistic, the p-value, the combination
@@ -292,7 +302,8 @@ and hybrid results add the quadratic's. With `engine = "permute"`,
 hybrid results include `component_p`, the seven observed mid-p values,
 and min-p results include `component_p`, the observed p-values it
 combined, and `minp`, the rule and whether the quadratic combination was
-included.
+included. When fastRI draws the assignments, the result includes
+`sampler = "fastRI"`.
 
 ## Details
 
@@ -372,6 +383,20 @@ riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1)
 #>   combination: minp
 #>   min-p over 7 p-values (mid-p values; quadratic combination included)
 #>   statistic = 0.0070,  p-value = 0.0420
+
+# Optional C++ draws for the same design.
+if (requireNamespace("fastRI", quietly = TRUE) &&
+    packageVersion("fastRI") >= "0.0.0.9007") {
+  riposte_test(outcome ~ treated | block, data = d, nresample = 499,
+               seed = 1, sampler = "fastRI")
+}
+#> riposte test of the sharp null of no effect
+#>   40 units in 4 blocks; 499 re-randomizations
+#>   assignment sampler: fastRI (cpp_smaller)
+#>   outcomes: each outcome read as the decimal R prints at 15 significant digits
+#>   combination: minp
+#>   min-p over 7 p-values (mid-p values; quadratic combination included)
+#>   statistic = 0.0010,  p-value = 0.0080
 
 # the same min-p with randomization p-values inside, for which the min-p's
 # p-value is at most 7 times the smallest of the seven
