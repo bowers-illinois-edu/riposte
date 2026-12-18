@@ -35,7 +35,7 @@ Imports:
 Suggests:
     CMRSS,
     coin,
-    fastRI (>= 0.0.0.9007),
+    fastRI (>= 0.1.0),
     highs,
     testthat (>= 3.0.0),
     knitr,
@@ -45,7 +45,7 @@ Suggests:
     mvtnorm,
     testtwice
 Remotes:
-    bowers-illinois-edu/fastRI@b3fba6da2dac429761b731db021bbe87dc6872e9,
+    bowers-illinois-edu/fastRI@v0.1.0,
     bowers-illinois-edu/CMRSS
 Config/testthat/edition: 3
 Config/Needs/website: pkgdown
