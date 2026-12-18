@@ -56,6 +56,13 @@ stopifnot(perm$engine == "permute",
           !any(c("fastperm", "fastRI") %in% loadedNamespaces()))
 result <- list(permute = perm[c("statistic", "p.value", "component_p")])
 if (mode %in% c("absent", "outdated")) {
+  # The ordinary seeded test above works without fastRI. An explicit
+  # request must name the missing sampler and explain how to install it.
+  msg <- tryCatch(riposte_test(y ~ z | b, d, sampler = "fastRI",
+                               nresample = 19, seed = 719), error = conditionMessage)
+  stopifnot(is.character(msg), grepl("sampler", msg, fixed = TRUE),
+            grepl("0.0.0.9007", msg, fixed = TRUE),
+            grepl("bowers-illinois-edu/fastRI@", msg, fixed = TRUE))
   for (stat in c("cauchy", "quadratic")) {
     msg <- tryCatch(run(stat), error = conditionMessage)
     stopifnot(is.character(msg), grepl("bowers-illinois-edu/fastRI@", msg, fixed = TRUE))

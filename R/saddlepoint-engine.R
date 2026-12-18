@@ -1,14 +1,3 @@
-# Only the optional saddlepoint engine needs fastRI. Both combinations
-# must point to a revision that provides the renamed package.
-riposte_require_fastRI <- function() {
-  if (!requireNamespace("fastRI", quietly = TRUE) ||
-      package_version(getNamespaceVersion("fastRI")) < "0.0.0.9007") {
-    stop('engine = "saddlepoint" requires fastRI 0.0.0.9007 or later. Install it with\n',
-         '  remotes::install_github("bowers-illinois-edu/fastRI@b3fba6da2dac429761b731db021bbe87dc6872e9")',
-         call. = FALSE)
-  }
-}
-
 #' Draws-free Cauchy combination via the fastRI saddlepoint
 #'
 #' Computes the unadjusted Cauchy (ACAT) combination without re-randomizing: each

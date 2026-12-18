@@ -26,7 +26,8 @@ riposte_test(
   decimals = NULL,
   ...,
   gamma = NULL,
-  alpha = 0.05
+  alpha = 0.05,
+  sampler = "riposte"
 )
 }
 \arguments{
@@ -205,6 +206,13 @@ normal approximation of Rosenbaum (2012a) instead.}
 \item{alpha}{level for the adaptive test's critical values, used for its
 decision \code{adaptive$reject}. The reported p-value does not depend on \code{alpha}:
 see \code{\link[=riposte_adaptive_pvalue]{riposte_adaptive_pvalue()}}.}
+
+\item{sampler}{The default \code{"riposte"} preserves earlier seeded draws.
+For an unadjusted minimum-p permutation test, \code{"fastRI"} uses the
+\code{cpp_smaller} sampler in fastRI 0.0.0.9007 or later. Both samplers
+preserve the treated count in each block and draw whole clusters
+when you specify \code{clusters}. Record the sampler and seed together.
+The same seed can give different assignments across samplers.}
 }
 \value{
 an object with the observed statistic, the p-value, the
@@ -223,7 +231,8 @@ chi-square p-values, and hybrid results add the quadratic's. With
 \code{engine = "permute"}, hybrid results include \code{component_p}, the seven
 observed mid-p values, and min-p results include \code{component_p}, the observed
 p-values it combined, and \code{minp}, the rule and whether the quadratic
-combination was included.
+combination was included. When fastRI draws the assignments, the
+result includes \code{sampler = "fastRI"}.
 }
 \description{
 Combined randomization-based test of the sharp null
@@ -277,6 +286,13 @@ d$outcome <- rnorm(40) + 0.8 * d$treated
 # the default: the min-p over the six default representations' p-values and
 # the quadratic combination's
 riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1)
+
+# Optional C++ draws for the same design.
+if (requireNamespace("fastRI", quietly = TRUE) &&
+    packageVersion("fastRI") >= "0.0.0.9007") {
+  riposte_test(outcome ~ treated | block, data = d, nresample = 499,
+               seed = 1, sampler = "fastRI")
+}
 
 # the same min-p with randomization p-values inside, for which the min-p's
 # p-value is at most 7 times the smallest of the seven

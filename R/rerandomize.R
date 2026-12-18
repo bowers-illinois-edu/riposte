@@ -70,15 +70,14 @@ riposte_draw_generator <- function(z, block) {
 ## a matrix with one row per assignment. A batch holds at most `entries` matrix
 ## entries (option riposte.batch_entries, default 1e7, about 80 MB of doubles),
 ## so memory grows with the batch rather than with nresample: 100,000 units with
-## 40,000 re-randomizations would otherwise need about 32 GB. With `draws`
-## given, fun is applied to that matrix as a whole, which the tests that list
-## every assignment use.
+## 40,000 re-randomizations would otherwise need about 32 GB. A supplied
+## matrix includes the observation. A generator supplies random columns only.
 riposte_over_draws <- function(z, block, nresample, fun, draws = NULL,
                                entries = getOption("riposte.batch_entries", 1e7)) {
-  if (!is.null(draws)) return(as.matrix(fun(draws)))
+  if (!is.null(draws) && !is.function(draws)) { return(as.matrix(fun(draws))) }
   z <- as.numeric(z)
   per <- max(1L, floor(entries / length(z)))
-  draw <- riposte_draw_generator(z, block)
+  draw <- if (is.function(draws)) { draws } else { riposte_draw_generator(z, block) }
   total <- nresample + 1L
   out <- vector("list", ceiling(total / per))
   done <- 0L

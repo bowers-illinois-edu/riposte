@@ -23,7 +23,8 @@ riposte is not on CRAN. Install the development version from GitHub:
 remotes::install_github("bowers-illinois-edu/riposte")
 ```
 
-For `engine = "saddlepoint"`, install the version of `fastRI` below.
+For `sampler = "fastRI"` or `engine = "saddlepoint"`, install this
+version of `fastRI`.
 The default permutation test works without it.
 
 ```r
@@ -97,6 +98,22 @@ riposte_test(outcome ~ treated | block, data = d,
 riposte_test(outcome ~ treated | block, data = d,
              statistic = "cauchy", engine = "asymptotic")
 ```
+
+For an unadjusted minimum-p permutation test, you can use fastRI to
+draw assignments. Riposte still computes all the statistics on each
+assignment. Record the sampler and seed together because changing
+samplers can change the draws even with the same seed.
+
+```r
+fit <- riposte_test(outcome ~ treated | block, data = d, seed = 1,
+                    nresample = 10000, sampler = "fastRI")
+fit
+```
+
+Omit `sampler` to reproduce draws from earlier versions of riposte.
+When you choose fastRI, the printed result identifies `cpp_smaller`.
+Older versions of riposte silently ignored this argument. You can
+verify the choice with `identical(fit$sampler, "fastRI")`.
 
 To test with one representation alone, pass it as the only member of
 `representations`. With the raw outcome, every choice of `statistic` gives the

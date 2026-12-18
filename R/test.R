@@ -165,6 +165,12 @@
 #' @param alpha level for the adaptive test's critical values, used for its
 #'  decision `adaptive$reject`. The reported p-value does not depend on `alpha`:
 #'  see [riposte_adaptive_pvalue()].
+#' @param sampler The default `"riposte"` preserves earlier seeded draws.
+#'   For an unadjusted minimum-p permutation test, `"fastRI"` uses the
+#'   `cpp_smaller` sampler in fastRI 0.0.0.9007 or later. Both samplers
+#'   preserve the treated count in each block and draw whole clusters
+#'   when you specify `clusters`. Record the sampler and seed together.
+#'   The same seed can give different assignments across samplers.
 #' @param ... reserved.
 #' @return an object with the observed statistic, the p-value, the
 #'   combination used, the condition number, and (for `"screen"`) the choice made.
@@ -182,7 +188,8 @@
 #'   `engine = "permute"`, hybrid results include `component_p`, the seven
 #'   observed mid-p values, and min-p results include `component_p`, the observed
 #'   p-values it combined, and `minp`, the rule and whether the quadratic
-#'   combination was included.
+#'   combination was included. When fastRI draws the assignments, the
+#'   result includes `sampler = "fastRI"`.
 #'
 #' @details
 #' The chi-square approximation requires a normal limit for the standardized
@@ -233,6 +240,13 @@
 #' # the default: the min-p over the six default representations' p-values and
 #' # the quadratic combination's
 #' riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1)
+#'
+#' # Optional C++ draws for the same design.
+#' if (requireNamespace("fastRI", quietly = TRUE) &&
+#'     packageVersion("fastRI") >= "0.0.0.9007") {
+#'   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
+#'                seed = 1, sampler = "fastRI")
+#' }
 #'
 #' # the same min-p with randomization p-values inside, for which the min-p's
 #' # p-value is at most 7 times the smallest of the seven
@@ -294,7 +308,7 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
                         engine = c("permute", "saddlepoint", "asymptotic"),
                         alternative = c("two.sided", "greater", "less"),
                         cauchy_truncation = 0.9, cauchy_cap = NULL, decimals = NULL, ...,
-                        gamma = NULL, alpha = 0.05) {
+                        gamma = NULL, alpha = 0.05, sampler = "riposte") {
   statistic_given <- !missing(statistic)
   alternative_given <- !missing(alternative)
   ## require the full name: "max" and "minp" share a first letter, so partial
@@ -307,6 +321,7 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
   statistic <- match.arg(statistic)
   engine <- match.arg(engine)
   alternative <- match.arg(alternative)
+  riposte_check_sampler(sampler, engine, statistic, adjust, gamma)
   # Rosenbaum (2012) matched-pair tests: a sensitivity analysis (`gamma`) or the
   # exact adaptive test. One-sided, matched pairs only; see riposte_pair_reps()
   if (!is.null(gamma) || statistic == "adaptive") {
@@ -443,10 +458,12 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
     X <- col$X; n_clusters <- col$n_clusters
   }
 
-  ## Only the permutation engine needs randomized assignments. They are drawn a
-  ## batch at a time where each statistic is computed (riposte_over_draws()), so
-  ## no matrix of every assignment is held.
-  draws <- NULL
+  # Construct the generator after collapsing clusters. riposte_over_draws()
+  # requests only the columns it needs and puts the observation first.
+  draws <- if (sampler == "fastRI") {
+    fastRI::blocked_randomization_batches(des$z, des$block, nresample,
+                                         batch_size = nresample, sampler = "cpp_smaller")
+  }
 
   out <- if (is.null(adjust))
     riposte_test_unadjusted(des, representations, draws, statistic, screen, engine,
@@ -456,6 +473,7 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
     riposte_test_adjusted(des, X, representations, draws, statistic, screen, spec,
                           alternative, minp$pvalue, minp_quadratic, nresample)
 
+  if (sampler == "fastRI") { out$sampler <- sampler }
   structure(c(out, list(
     requested = statistic,
     cauchy_cap = if (engine == "asymptotic" && statistic %in% c("cauchy", "hybrid"))
