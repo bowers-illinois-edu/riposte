@@ -76,7 +76,7 @@ test_that("omitting the sampler preserves riposte's original draws", {
 })
 
 test_that("all seven p-values use the same fastRI draws at every batch size", {
-  skip_if_not_installed("fastRI", minimum_version = "0.0.0.9007")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   old <- options("riposte.batch_entries")
   on.exit(options(old))
   d <- sampler_study()
@@ -104,7 +104,7 @@ test_that("all seven p-values use the same fastRI draws at every batch size", {
 })
 
 test_that("one-sided minimum-p includes repeated observations and all outer ties", {
-  skip_if_not_installed("fastRI", minimum_version = "0.0.0.9007")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   d <- data.frame(y = c(1, 0), z = c(1, 0), b = factor(c(1, 1)))
   # For this seed the two samplers give different numbers of ties.
   G <- sampler_columns(d, 30L, 719L)
@@ -122,7 +122,7 @@ test_that("one-sided minimum-p includes repeated observations and all outer ties
 })
 
 test_that("unequal clusters receive treatment together within blocks", {
-  skip_if_not_installed("fastRI", minimum_version = "0.0.0.9007")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   skip_if_not_installed("testthat", minimum_version = "3.2.0")
   # Each row of d represents a school. Expand it to one row per pupil
   # with different outcomes whose mean is the recorded school outcome.
@@ -171,7 +171,7 @@ test_that("an unrecognized or inapplicable sampler never silently changes the te
 })
 
 test_that("riposte scores the observed assignment first and streams the rest", {
-  skip_if_not_installed("fastRI", minimum_version = "0.0.0.9007")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   skip_if_not_installed("testthat", minimum_version = "3.2.0")
   # A 60-person block with a control minority exercises the fastRI
   # choice of controls. Append a pair to distinguish the two generators.

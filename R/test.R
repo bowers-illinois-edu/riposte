@@ -111,13 +111,15 @@
 #'   approximation, instead of to redrawn assignments; under the normal model
 #'   each formula p-value is exactly uniform, so `minp`'s `pvalue` setting does
 #'   not apply. The screen has no large-sample version.
-#'   `"saddlepoint"` uses `fastRI` without drawing assignments. For
-#'   `"cauchy"`, fastRI counts ties exactly at the smallest and largest
+#'   `"saddlepoint"` uses fastRI 0.1.0 or later without drawing assignments.
+#'   For `"cauchy"`, fastRI counts ties exactly at the smallest and largest
 #'   possible sums. It approximates interior tails. The combined Cauchy
 #'   p-value remains approximate. For `"quadratic"`, fastRI uses a Gaussian
-#'   approximation at or below the null mean of `Q` and a multivariate
-#'   saddlepoint above it. This calculation is feasible for a few
-#'   representations. The `"screen"` uses the permutation covariance to
+#'   approximation at or below the null mean of `Q`. Above the mean it
+#'   uses a multivariate saddlepoint approximation for a few
+#'   representations. It can still use the Gaussian approximation just
+#'   above the mean or when the saddlepoint calculation is unreliable.
+#'   The `"screen"` uses the permutation covariance to
 #'   choose a combination or regularize the quadratic. Only these three
 #'   combinations are available, all without `adjust`. See the README
 #'   for installation instructions.
@@ -167,7 +169,7 @@
 #'  see [riposte_adaptive_pvalue()].
 #' @param sampler The default `"riposte"` preserves earlier seeded draws.
 #'   For an unadjusted minimum-p permutation test, `"fastRI"` uses the
-#'   `cpp_smaller` sampler in fastRI 0.0.0.9007 or later. Both samplers
+#'   `cpp_smaller` sampler in fastRI 0.1.0 or later. Both samplers
 #'   preserve the treated count in each block and draw whole clusters
 #'   when you specify `clusters`. Record the sampler and seed together.
 #'   The same seed can give different assignments across samplers.
@@ -243,7 +245,7 @@
 #'
 #' # Optional C++ draws for the same design.
 #' if (requireNamespace("fastRI", quietly = TRUE) &&
-#'     packageVersion("fastRI") >= "0.0.0.9007") {
+#'     packageVersion("fastRI") >= "0.1.0") {
 #'   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
 #'                seed = 1, sampler = "fastRI")
 #' }

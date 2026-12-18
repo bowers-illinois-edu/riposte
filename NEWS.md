@@ -1,5 +1,11 @@
 # riposte (development version)
 
+* `engine = "saddlepoint"` and `sampler = "fastRI"` now require
+  fastRI 0.1.0 or later. This release of fastRI corrects two-sided
+  p-values at tied extremes and cases where changing score units
+  changed the p-value. The default permutation test still works
+  without fastRI.
+
 * In `riposte_test()`, `sampler = "fastRI"` now selects the C++
   sampler `cpp_smaller` for unadjusted minimum-p permutation tests.
   The default sampler and its seeded draws are unchanged.
