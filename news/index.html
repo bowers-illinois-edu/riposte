@@ -36,7 +36,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="riposte-development-version">riposte (development version)<a class="anchor" aria-label="anchor" href="#riposte-development-version"></a></h2>
-<ul><li><p>In <code><a href="../reference/riposte_test.html">riposte_test()</a></code>, <code>sampler = "fastRI"</code> now selects the C++ sampler <code>cpp_smaller</code> for unadjusted minimum-p permutation tests. The default sampler and its seeded draws are unchanged.</p></li>
+<ul><li><p><code>engine = "saddlepoint"</code> and <code>sampler = "fastRI"</code> now require fastRI 0.1.0 or later. This release of fastRI corrects two-sided p-values at tied extremes and cases where changing score units changed the p-value. The default permutation test still works without fastRI.</p></li>
+<li><p>In <code><a href="../reference/riposte_test.html">riposte_test()</a></code>, <code>sampler = "fastRI"</code> now selects the C++ sampler <code>cpp_smaller</code> for unadjusted minimum-p permutation tests. The default sampler and its seeded draws are unchanged.</p></li>
 <li><p>For <code>engine = "saddlepoint"</code>, riposte now calls <code>fastRI</code> (formerly <code>fastperm</code>). At the smallest and largest possible treated sums, fastRI counts every assignment tied at the extreme. This can change Cauchy p-values. The default permutation test still works without either package.</p></li>
 </ul></div>
     <div class="section level2">

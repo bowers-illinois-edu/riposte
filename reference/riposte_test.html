@@ -201,13 +201,15 @@ refers the smallest to <code>nresample</code> draws of the standardized statisti
 approximation, instead of to redrawn assignments; under the normal model
 each formula p-value is exactly uniform, so <code>minp</code>'s <code>pvalue</code> setting does
 not apply. The screen has no large-sample version.
-<code>"saddlepoint"</code> uses <code>fastRI</code> without drawing assignments. For
-<code>"cauchy"</code>, fastRI counts ties exactly at the smallest and largest
+<code>"saddlepoint"</code> uses fastRI 0.1.0 or later without drawing assignments.
+For <code>"cauchy"</code>, fastRI counts ties exactly at the smallest and largest
 possible sums. It approximates interior tails. The combined Cauchy
 p-value remains approximate. For <code>"quadratic"</code>, fastRI uses a Gaussian
-approximation at or below the null mean of <code>Q</code> and a multivariate
-saddlepoint above it. This calculation is feasible for a few
-representations. The <code>"screen"</code> uses the permutation covariance to
+approximation at or below the null mean of <code>Q</code>. Above the mean it
+uses a multivariate saddlepoint approximation for a few
+representations. It can still use the Gaussian approximation just
+above the mean or when the saddlepoint calculation is unreliable.
+The <code>"screen"</code> uses the permutation covariance to
 choose a combination or regularize the quadratic. Only these three
 combinations are available, all without <code>adjust</code>. See the README
 for installation instructions.</p></dd>
@@ -295,7 +297,7 @@ see <code><a href="riposte_adaptive_pvalue.html">riposte_adaptive_pvalue()</a></
 <dt id="arg-sampler">sampler<a class="anchor" aria-label="anchor" href="#arg-sampler"></a></dt>
 <dd><p>The default <code>"riposte"</code> preserves earlier seeded draws.
 For an unadjusted minimum-p permutation test, <code>"fastRI"</code> uses the
-<code>cpp_smaller</code> sampler in fastRI 0.0.0.9007 or later. Both samplers
+<code>cpp_smaller</code> sampler in fastRI 0.1.0 or later. Both samplers
 preserve the treated count in each block and draw whole clusters
 when you specify <code>clusters</code>. Record the sampler and seed together.
 The same seed can give different assignments across samplers.</p></dd>
@@ -391,7 +393,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Optional C++ draws for the same design.</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"fastRI"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"fastRI"</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="st">"0.0.0.9007"</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"fastRI"</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="st">"0.1.0"</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu">riposte_test</span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">|</span> <span class="va">block</span>, data <span class="op">=</span> <span class="va">d</span>, nresample <span class="op">=</span> <span class="fl">499</span>,</span></span>
 <span class="r-in"><span>               seed <span class="op">=</span> <span class="fl">1</span>, sampler <span class="op">=</span> <span class="st">"fastRI"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>

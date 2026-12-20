@@ -408,7 +408,7 @@ households were harmed:
 
 sapply(c(at_least_1 = 1, at_least_3 = 3, at_least_5 = 5), p_at_most, c = 0)
 #> at_least_1 at_least_3 at_least_5 
-#>     0.0330     0.0665     0.1110
+#>     0.0335     0.0620     0.1130
 ```
 
 With $`j = 1`$ and $`c`$ above zero, the hypothesis is that no household
@@ -420,9 +420,9 @@ the p-value is at or below 0.05 is a lower bound on the worst loss:
 losses <- seq(0, 1, by = 0.1)
 p_worst <- sapply(losses, p_at_most, j = 1)
 rbind(c = losses, p = p_worst)
-#>    [,1]  [,2]   [,3]   [,4]  [,5]  [,6]   [,7] [,8]  [,9] [,10]  [,11]
-#> c 0.000 0.100 0.2000 0.3000 0.400 0.500 0.6000  0.7 0.800 0.900 1.0000
-#> p 0.033 0.068 0.1085 0.1545 0.222 0.443 0.5215  0.8 0.885 0.951 0.9905
+#>     [,1]  [,2]   [,3]  [,4]  [,5]   [,6]   [,7]  [,8]  [,9]  [,10] [,11]
+#> c 0.0000 0.100 0.2000 0.300 0.400 0.5000 0.6000 0.700 0.800 0.9000 1.000
+#> p 0.0335 0.063 0.1095 0.156 0.235 0.4655 0.5585 0.808 0.882 0.9485 0.988
 worst_bound <- max(c(-Inf, losses[p_worst <= 0.05]))
 ```
 
