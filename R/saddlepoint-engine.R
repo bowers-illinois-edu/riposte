@@ -1,27 +1,54 @@
 #' Draws-free Cauchy combination via the fastRI saddlepoint
 #'
-#' Computes the unadjusted Cauchy (ACAT) combination without re-randomizing: each
-#' representation's two-sided within-block permutation p-value is the fastRI
-#' saddlepoint p-value, and the Liu-Xie analytic standard-Cauchy tail combines
-#' them. Requires the `fastRI` package.
+#' Computes the unadjusted Cauchy combination using the linear permutation
+#' p-values from fastRI and the Liu-Xie analytic standard-Cauchy tail.
 #'
-#' @param scores within-block-centred score matrix (units x representations).
+#' @param scores centred scores used with earlier versions of fastRI.
+#' @param original retained scores before centring, for fastRI 0.1.1 or later.
 #' @param z 0/1 treatment vector.
 #' @param block block factor.
 #' @param alternative `"two.sided"`, `"greater"`, or `"less"`, passed to
 #'   `fastRI::fastperm_spa_linear()`.
 #' @return a list with the ACAT `statistic`, its analytic `p.value`, and
-#'   `component_p` (each representation's saddlepoint p-value).
+#'   `component_p` (each representation's linear test p-value).
 #' @keywords internal
 #' @noRd
-riposte_cauchy_spa <- function(scores, z, block, alternative = "two.sided") {
+riposte_cauchy_spa <- function(scores, z, block, alternative = "two.sided",
+                               original = NULL) {
   riposte_require_fastRI()
+  # Earlier versions can round the permutation mean of uncentred
+  # scores and miss a tie in the opposite tail (see the 49-unit test).
+  use_original <- !is.null(original) &&
+    package_version(getNamespaceVersion("fastRI")) >= "0.1.1"
+  if (use_original) {
+    scores <- original
+    groups <- as.factor(block)
+    rows <- split(seq_along(groups), groups)
+  }
   scores <- as.matrix(scores)
 
-  # fastRI retains the original function names.
+  # Mark each block by the row of its first unit. A block varies
+  # if any unit differs from the first. Test exact equality here.
+  # An arbitrarily small difference can change a tail probability.
+  first <- match(block, block)
+  varies <- function(x) {
+    first %in% first[x != x[first]]
+  }
+  randomized <- varies(z)
   p <- vapply(seq_len(ncol(scores)), function(j) {
-    fastRI::fastperm_spa_linear(scores[, j], z, block,
-                                alternative = alternative)$p.value
+    x <- scores[, j]
+    # A large constant can hide differences between sums. The same
+    # block can be constant for one representation and vary for another.
+    x[!randomized | !varies(x)] <- 0
+    if (use_original) {
+      # A varying block can also add a large common offset. Removing it
+      # leaves all differences between possible treated sums unchanged.
+      offsets <- vapply(rows, function(i) {
+        riposte_exact_offset(x[i])
+      }, numeric(1), USE.NAMES = FALSE)
+      x <- x - offsets[as.integer(groups)]
+    }
+    fastRI::fastperm_spa_linear(x, z, block, alternative = alternative)$p.value
   }, numeric(1))
   names(p) <- colnames(scores)
 
@@ -30,6 +57,18 @@ riposte_cauchy_spa <- function(scores, z, block, alternative = "two.sided") {
   ## Cauchy, so the combined p-value is 0.5 - atan(T)/pi -- no permutation.
   Tc <- mean(riposte_acat_term(p))
   list(statistic = unname(Tc), p.value = 0.5 - atan(Tc) / pi, component_p = p)
+}
+
+# By Sterbenz's lemma, subtraction is exact for same-sign scores
+# within a factor of two. Use the score closest to zero so that
+# the choice is independent of row order. Keep other scores intact.
+riposte_exact_offset <- function(x) {
+  if (!length(x)) { return(0) }
+  lo <- min(x)
+  hi <- max(x)
+  if (lo > 0 && hi <= 2 * lo) { return(lo) }
+  if (hi < 0 && lo >= 2 * hi) { return(hi) }
+  0
 }
 
 #' Draws-free quadratic (omnibus) combination via the fastRI saddlepoint

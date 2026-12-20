@@ -31,7 +31,15 @@
 #'   }
 #' @export
 riposte_score_matrix <- function(y, block, representations = riposte_reps_default()) {
-  centred <- riposte_centred_scores(y, block, representations)
+  riposte_prepare_scores(y, block, representations)
+}
+
+# Subtracting a block mean can split ties or merge distinct scores.
+# For the Cauchy test keep the original values from the same evaluation
+# of each representation, using the same columns as the screen.
+riposte_prepare_scores <- function(y, block, representations, keep_original = FALSE) {
+  columns <- riposte_score_columns(y, block, representations)
+  centred <- columns$centred
   ## drop representations that are constant within every block. The check is
   ## relative to the size of the scores themselves, so it does not depend on the
   ## units of Y (issue #1): a centred column counts as zero when it is no larger
@@ -39,11 +47,15 @@ riposte_score_matrix <- function(y, block, representations = riposte_reps_defaul
   size <- attr(centred, "size")
   keep <- apply(abs(centred), 2, max) > sqrt(.Machine$double.eps) * size
   nm <- colnames(centred)
-  list(
+  result <- list(
     scores  = centred[, keep, drop = FALSE],
     kept    = nm[keep],
     dropped = nm[!keep]
   )
+  if (keep_original) {
+    result$original <- columns$original[, keep, drop = FALSE]
+  }
+  result
 }
 
 #' Within-block-centred scores for every representation (no dropping)
@@ -60,6 +72,10 @@ riposte_score_matrix <- function(y, block, representations = riposte_reps_defaul
 #' @keywords internal
 #' @noRd
 riposte_centred_scores <- function(y, block, representations = riposte_reps_default()) {
+  riposte_score_columns(y, block, representations)$centred
+}
+
+riposte_score_columns <- function(y, block, representations) {
   riposte_validate_reps(representations)
   y <- as.numeric(y)
   n <- length(y)
@@ -106,5 +122,5 @@ riposte_centred_scores <- function(y, block, representations = riposte_reps_defa
   ## the largest absolute uncentred score of each representation, the scale
   ## against which riposte_score_matrix() judges a centred column to be zero
   attr(centred, "size") <- apply(abs(raw), 2, max)
-  centred
+  list(centred = centred, original = raw)
 }

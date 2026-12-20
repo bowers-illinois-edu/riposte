@@ -113,8 +113,17 @@
 #'   not apply. The screen has no large-sample version.
 #'   `"saddlepoint"` uses fastRI 0.1.0 or later without drawing assignments.
 #'   For `"cauchy"`, fastRI counts ties exactly at the smallest and largest
-#'   possible sums. It approximates interior tails. The combined Cauchy
-#'   p-value remains approximate. For `"quadratic"`, fastRI uses a Gaussian
+#'   possible sums. It approximates interior tails. With fastRI 0.1.1 or
+#'   later, riposte uses the original scores to preserve ties. If the
+#'   scores in a block have the same sign and the largest absolute score
+#'   is at most twice the smallest, riposte subtracts the score closest
+#'   to zero. This subtraction is exact. With fastRI 0.1.0 riposte
+#'   subtracts block means. If treatment or a score is constant within
+#'   a block, riposte passes zeros for that score in that block. With
+#'   fastRI 0.1.1 or later, if treatment varies in just one block with
+#'   one treated unit or one control, each component p-value is exact
+#'   for the supplied scores. The combined Cauchy p-value remains
+#'   approximate. For `"quadratic"`, fastRI uses a Gaussian
 #'   approximation at or below the null mean of `Q`. Above the mean it
 #'   uses a multivariate saddlepoint approximation for a few
 #'   representations. It can still use the Gaussian approximation just
@@ -513,7 +522,10 @@ riposte_test_unadjusted <- function(des, representations, draws, statistic, scre
     return(riposte_test_exact(des, representations, draws, statistic, screen, alternative,
                               minp_pvalue, minp_quadratic, minp_block, nresample))
   }
-  sm <- riposte_score_matrix(des$y, des$block, representations)
+  # A shrinkage screen always uses the quadratic test.
+  need_original <- engine == "saddlepoint" &&
+    (statistic == "cauchy" || (statistic == "screen" && screen$method == "threshold"))
+  sm <- riposte_prepare_scores(des$y, des$block, representations, need_original)
   if (ncol(sm$scores) == 0L)
     stop("every representation is constant within blocks; nothing to test.",
          call. = FALSE)
@@ -543,10 +555,11 @@ riposte_test_unadjusted <- function(des, representations, draws, statistic, scre
         if (scr$method == "shrink") metric <- scr$Sigma
       }
     }
-    res <- if (chosen == "quadratic")
+    res <- if (chosen == "quadratic") {
       riposte_quadratic_spa(sm$scores, des$z, des$block, metric = metric)
-    else
-      riposte_cauchy_spa(sm$scores, des$z, des$block, alternative)
+    } else {
+      riposte_cauchy_spa(sm$scores, des$z, des$block, alternative, original = sm$original)
+    }
     return(list(
       statistic = res$statistic, p.value = res$p.value, combination = chosen,
       condition = if (is.null(scr)) NA_real_ else scr$condition,
