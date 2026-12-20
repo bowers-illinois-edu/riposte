@@ -20,7 +20,7 @@ mk_df <- function(nb = 20L, bs = 6L, m = 3L, tau = 0.4, seed = 1L) {
 }
 
 test_that("saddlepoint marginals match the brute-force two-sided mid-p", {
-  skip_if_not_installed("fastRI")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   ## a representative design (saddlepoint accuracy is O(n^-3/2), so a too-small
   ## design overstates the gap); 30 blocks of 10 is closer to riposte's use
   d <- mk_df(nb = 30L, bs = 10L, m = 5L)
@@ -36,7 +36,7 @@ test_that("saddlepoint marginals match the brute-force two-sided mid-p", {
 })
 
 test_that("the saddlepoint Cauchy p-value tracks the permutation one in a blocked experiment", {
-  skip_if_not_installed("fastRI")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   d <- mk_df()
   p_perm <- riposte_test(y ~ z | block, d, statistic = "cauchy",
                          engine = "permute", nresample = 4999L)$p.value
@@ -50,7 +50,7 @@ test_that("the saddlepoint Cauchy p-value tracks the permutation one in a blocke
 })
 
 test_that("the saddlepoint engine computes a draws-free quadratic that tracks permute", {
-  skip_if_not_installed("fastRI")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   ## few representations so the tensor Gauss-Hermite grid is feasible: M2 is the
   ## small-r engine (many representations are the unbuilt sparse-grid/QMC regime)
   reps <- riposte_reps_default()[c("raw", "rank")]
@@ -70,7 +70,7 @@ test_that("the saddlepoint engine computes a draws-free quadratic that tracks pe
 })
 
 test_that("the saddlepoint screen chooses a draws-free combination and tracks permute", {
-  skip_if_not_installed("fastRI")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   ## few representations so the screen's quadratic branch is grid-feasible
   reps <- riposte_reps_default()[c("raw", "rank")]
   d <- mk_df(nb = 30L, bs = 10L, m = 5L)
@@ -86,7 +86,7 @@ test_that("the saddlepoint screen chooses a draws-free combination and tracks pe
 })
 
 test_that("the saddlepoint screen survives a rank-deficient set instead of crashing", {
-  skip_if_not_installed("fastRI")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   ## a collinear pair makes Sigma singular (the case that motivates the screen):
   ## the screen must regularize (shrink) or fall back to the Cauchy (threshold),
   ## not invert a singular metric
@@ -99,7 +99,7 @@ test_that("the saddlepoint screen survives a rank-deficient set instead of crash
 })
 
 test_that("the saddlepoint engine refuses max, adjustment, and too-large r", {
-  skip_if_not_installed("fastRI")
+  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
   d <- mk_df()
   d$x <- rnorm(nrow(d))
   ## the max needs a joint (multivariate-max) saddlepoint not yet built

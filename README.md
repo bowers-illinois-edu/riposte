@@ -23,12 +23,12 @@ riposte is not on CRAN. Install the development version from GitHub:
 remotes::install_github("bowers-illinois-edu/riposte")
 ```
 
-For `sampler = "fastRI"` or `engine = "saddlepoint"`, install this
-version of `fastRI`.
+For `sampler = "fastRI"` or `engine = "saddlepoint"`, install
+fastRI 0.1.0 or later.
 The default permutation test works without it.
 
 ```r
-remotes::install_github("bowers-illinois-edu/fastRI@b3fba6da2dac429761b731db021bbe87dc6872e9")
+remotes::install_github("bowers-illinois-edu/fastRI@v0.1.0")
 ```
 
 ## What it does
