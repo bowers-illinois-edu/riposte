@@ -10,12 +10,12 @@ test_that("riposte suggests the released fastRI without requiring it", {
   expect_true("fastRI (>= 0.1.0)" %in% suggests)
   expect_false(grepl("fastRI", fields[1, "Imports"], fixed = TRUE))
   expect_identical(grep("/fastRI(@|$)", remotes, value = TRUE),
-                   "bowers-illinois-edu/fastRI@v0.1.1")
+                   "bowers-illinois-edu/fastRI@v0.1.2")
 
   # The README is available in the source checkout. R need not install it.
   readme <- test_path("..", "..", "README.md")
   if (file.exists(readme)) {
-    command <- 'remotes::install_github("bowers-illinois-edu/fastRI@v0.1.1")'
+    command <- 'remotes::install_github("bowers-illinois-edu/fastRI@v0.1.2")'
     expect_true(command %in% readLines(readme, warn = FALSE))
   }
 })
@@ -54,7 +54,7 @@ test_that("only the optional calls require the released fastRI", {
   if (!requireNamespace("fastRI", quietly = TRUE) ||
       packageVersion("fastRI") < "0.1.0") {
     hint <- paste("requires fastRI 0.1.0 or later. Install it with",
-                  '  remotes::install_github("bowers-illinois-edu/fastRI@v0.1.1")',
+                  '  remotes::install_github("bowers-illinois-edu/fastRI@v0.1.2")',
                   sep = "\n")
     before <- .Random.seed
     expect_error(riposte_test(y ~ z, d, nresample = 19, seed = 123,

@@ -3,7 +3,7 @@ riposte_require_fastRI <- function(option = 'engine = "saddlepoint"') {
   if (!requireNamespace("fastRI", quietly = TRUE) ||
       package_version(getNamespaceVersion("fastRI")) < "0.1.0") {
     stop(option, ' requires fastRI 0.1.0 or later. Install it with\n',
-         '  remotes::install_github("bowers-illinois-edu/fastRI@v0.1.1")',
+         '  remotes::install_github("bowers-illinois-edu/fastRI@v0.1.2")',
          call. = FALSE)
   }
 }
