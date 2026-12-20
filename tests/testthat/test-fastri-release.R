@@ -1,3 +1,25 @@
+# The default permutation test works without fastRI. For researchers
+# who opt in, the GitHub dependency and the installation hint should
+# request the same release. Keep supporting existing 0.1.0 installations.
+test_that("riposte suggests the released fastRI without requiring it", {
+  path <- file.path(getNamespaceInfo(asNamespace("riposte"), "path"), "DESCRIPTION")
+  fields <- read.dcf(path, fields = c("Imports", "Suggests", "Remotes"))
+  suggests <- trimws(strsplit(fields[1, "Suggests"], ",", fixed = TRUE)[[1]])
+  remotes <- trimws(strsplit(fields[1, "Remotes"], ",", fixed = TRUE)[[1]])
+
+  expect_true("fastRI (>= 0.1.0)" %in% suggests)
+  expect_false(grepl("fastRI", fields[1, "Imports"], fixed = TRUE))
+  expect_identical(grep("/fastRI(@|$)", remotes, value = TRUE),
+                   "bowers-illinois-edu/fastRI@v0.1.1")
+
+  # The README is available in the source checkout. R need not install it.
+  readme <- test_path("..", "..", "README.md")
+  if (file.exists(readme)) {
+    command <- 'remotes::install_github("bowers-illinois-edu/fastRI@v0.1.1")'
+    expect_true(command %in% readLines(readme, warn = FALSE))
+  }
+})
+
 # With one representation the combined Cauchy p-value should equal
 # the component p-value. The 32 possible assignments have just two
 # extremes. We treat the lower score in every pair or the higher
@@ -31,7 +53,9 @@ test_that("only the optional calls require the released fastRI", {
   expect_identical(ordinary$engine, "permute")
   if (!requireNamespace("fastRI", quietly = TRUE) ||
       packageVersion("fastRI") < "0.1.0") {
-    hint <- "bowers-illinois-edu/fastRI@v0.1.0"
+    hint <- paste("requires fastRI 0.1.0 or later. Install it with",
+                  '  remotes::install_github("bowers-illinois-edu/fastRI@v0.1.1")',
+                  sep = "\n")
     before <- .Random.seed
     expect_error(riposte_test(y ~ z, d, nresample = 19, seed = 123,
                               sampler = "fastRI"), hint, fixed = TRUE)

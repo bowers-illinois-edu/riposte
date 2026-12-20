@@ -28,7 +28,7 @@ fastRI 0.1.0 or later.
 The default permutation test works without it.
 
 ```r
-remotes::install_github("bowers-illinois-edu/fastRI@v0.1.0")
+remotes::install_github("bowers-illinois-edu/fastRI@v0.1.1")
 ```
 
 With `sampler = "fastRI"`, fastRI draws assignments in batches.
