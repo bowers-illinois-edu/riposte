@@ -64,6 +64,7 @@
 <p>For <code>sampler = "fastRI"</code> or <code>engine = "saddlepoint"</code>, install fastRI 0.1.0 or later. The default permutation test works without it.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bowers-illinois-edu/fastRI@v0.1.0"</span><span class="op">)</span></span></code></pre></div>
+<p>With <code>sampler = "fastRI"</code>, fastRI draws assignments in batches. Riposte computes the scores and combines them. This option works for unadjusted permutation tests with <code>statistic</code> set to <code>"minp"</code>, <code>"max"</code>, <code>"quadratic"</code>, <code>"cauchy"</code>, <code>"hybrid"</code> or <code>"screen"</code>. It excludes sensitivity analyses with <code>gamma</code>. Changing the sampler can change the assignments for a given seed.</p>
 </div>
 <div class="section level2">
 <h2 id="what-it-does">What it does<a class="anchor" aria-label="anchor" href="#what-it-does"></a>

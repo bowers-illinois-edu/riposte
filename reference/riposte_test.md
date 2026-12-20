@@ -279,12 +279,14 @@ riposte_test(
 
 - sampler:
 
-  The default `"riposte"` preserves earlier seeded draws. For an
-  unadjusted minimum-p permutation test, `"fastRI"` uses the
-  `cpp_smaller` sampler in fastRI 0.1.0 or later. Both samplers preserve
-  the treated count in each block and draw whole clusters when you
-  specify `clusters`. Record the sampler and seed together. The same
-  seed can give different assignments across samplers.
+  The default `"riposte"` preserves earlier seeded draws. With
+  `engine = "permute"`, `adjust = NULL` and `gamma = NULL`, use
+  `"fastRI"` for the `cpp_smaller` sampler in fastRI 0.1.0 or later.
+  This option supports `"minp"`, `"max"`, `"quadratic"`, `"cauchy"`,
+  `"hybrid"` and `"screen"`. Both samplers preserve the treated count in
+  each block and draw whole clusters when you specify `clusters`. Record
+  the sampler and seed together. The same seed can give different
+  assignments across samplers.
 
 ## Value
 
@@ -391,14 +393,15 @@ if (requireNamespace("fastRI", quietly = TRUE) &&
     packageVersion("fastRI") >= "0.1.0") {
   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
                seed = 1, sampler = "fastRI")
+  riposte_test(outcome ~ treated | block, data = d, nresample = 499,
+               seed = 1, sampler = "fastRI", statistic = "max")
 }
 #> riposte test of the sharp null of no effect
 #>   40 units in 4 blocks; 499 re-randomizations
 #>   assignment sampler: fastRI (cpp_smaller)
 #>   outcomes: each outcome read as the decimal R prints at 15 significant digits
-#>   combination: minp
-#>   min-p over 7 p-values (mid-p values; quadratic combination included)
-#>   statistic = 0.0010,  p-value = 0.0080
+#>   combination: max
+#>   statistic = 2.6191,  p-value = 0.0240
 
 # the same min-p with randomization p-values inside, for which the min-p's
 # p-value is at most 7 times the smallest of the seven

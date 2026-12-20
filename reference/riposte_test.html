@@ -296,8 +296,10 @@ see <code><a href="riposte_adaptive_pvalue.html">riposte_adaptive_pvalue()</a></
 
 <dt id="arg-sampler">sampler<a class="anchor" aria-label="anchor" href="#arg-sampler"></a></dt>
 <dd><p>The default <code>"riposte"</code> preserves earlier seeded draws.
-For an unadjusted minimum-p permutation test, <code>"fastRI"</code> uses the
-<code>cpp_smaller</code> sampler in fastRI 0.1.0 or later. Both samplers
+With <code>engine = "permute"</code>, <code>adjust = NULL</code> and <code>gamma = NULL</code>, use
+<code>"fastRI"</code> for the <code>cpp_smaller</code> sampler in fastRI 0.1.0 or later.
+This option supports <code>"minp"</code>, <code>"max"</code>, <code>"quadratic"</code>, <code>"cauchy"</code>,
+<code>"hybrid"</code> and <code>"screen"</code>. Both samplers
 preserve the treated count in each block and draw whole clusters
 when you specify <code>clusters</code>. Record the sampler and seed together.
 The same seed can give different assignments across samplers.</p></dd>
@@ -396,14 +398,15 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"fastRI"</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="st">"0.1.0"</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu">riposte_test</span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">|</span> <span class="va">block</span>, data <span class="op">=</span> <span class="va">d</span>, nresample <span class="op">=</span> <span class="fl">499</span>,</span></span>
 <span class="r-in"><span>               seed <span class="op">=</span> <span class="fl">1</span>, sampler <span class="op">=</span> <span class="st">"fastRI"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">riposte_test</span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">|</span> <span class="va">block</span>, data <span class="op">=</span> <span class="va">d</span>, nresample <span class="op">=</span> <span class="fl">499</span>,</span></span>
+<span class="r-in"><span>               seed <span class="op">=</span> <span class="fl">1</span>, sampler <span class="op">=</span> <span class="st">"fastRI"</span>, statistic <span class="op">=</span> <span class="st">"max"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> riposte test of the sharp null of no effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 units in 4 blocks; 499 re-randomizations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   assignment sampler: fastRI (cpp_smaller)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   combination: minp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   min-p over 7 p-values (mid-p values; quadratic combination included)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0010,  p-value = 0.0080</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   combination: max</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 2.6191,  p-value = 0.0240</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the same min-p with randomization p-values inside, for which the min-p's</span></span></span>
 <span class="r-in"><span><span class="co"># p-value is at most 7 times the smallest of the seven</span></span></span>
