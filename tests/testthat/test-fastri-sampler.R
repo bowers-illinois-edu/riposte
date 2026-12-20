@@ -1,41 +1,3 @@
-# Reproduce the draws separately from the public call. A seed alone
-# does not identify the same assignments in the two packages.
-sampler_study <- function() {
-  # Interleaved blocks with a pair, unequal fractions, two fixed blocks
-  # and tied outcomes. Keep both fixed blocks out of the randomization.
-  data.frame(
-    y = c(.1,.2,.3,.4,.4,.6,.8,.9,1.2,2,2,3,4,7,5,5),
-    z = c(1,1,0,0,1,0,0,1,1,0,1,0,0,1,1,1),
-    b = factor(c(1,2,5,1,2,3,5,2,3,4,4,2,3,3,6,6))
-  )
-}
-
-sampler_columns <- function(d, B, seed) {
-  RNGkind("L'Ecuyer-CMRG", "Inversion", "Rejection")
-  set.seed(seed)
-  draw <- fastRI::blocked_randomization_batches(
-    d$z, d$b, B, batch_size = B, sampler = "cpp_smaller"
-  )
-  cbind(d$z, draw(), deparse.level = 0)
-}
-
-# Observe the actual matrices at the point of scoring. Reordering
-# the random columns could leave p-values and the RNG state unchanged.
-sampler_record_batches <- function() {
-  observed <- new.env(parent = emptyenv())
-  observed$batches <- list()
-  original <- riposte_over_draws
-  record <- function(z, block, nresample, fun, ...) {
-    original(z, block, nresample, function(batch) {
-      observed$batches[[length(observed$batches) + 1L]] <- batch
-      fun(batch)
-    }, ...)
-  }
-  testthat::local_mocked_bindings(riposte_over_draws = record, .package = "riposte",
-                                  .env = parent.frame())
-  observed
-}
-
 # Use the test helpers that calculate the six scores and quadratic
 # from their definitions, independently of riposte's implementation.
 expect_sampler_fit <- function(fit, P) {
@@ -155,8 +117,12 @@ test_that("an unrecognized or inapplicable sampler never silently changes the te
   for (bad in list("fast", "other", NA_character_, c("fastRI", "riposte"))) {
     expect_error(riposte_test(y ~ z | b, d, sampler = bad, nresample = 7), "sampler")
   }
-  for (args in list(list(engine = "asymptotic"), list(engine = "saddlepoint"),
-                    list(adjust = ~ y), list(statistic = "max"), list(gamma = 1))) {
+  invalid <- list(list(engine = "asymptotic"), list(engine = "saddlepoint"),
+                  list(adjust = ~ y), list(gamma = 1))
+  # Check each restriction for a newly supported statistic as well as
+  # the default. The matched-pair adaptive test has its own reference.
+  with_max <- lapply(invalid, function(a) { c(a, list(statistic = "max")) })
+  for (args in c(invalid, with_max, list(list(statistic = "adaptive")))) {
     # An error from an unrelated calculation should fail just this case.
     call <- c(list(formula = y ~ z | b, data = d, sampler = "fastRI",
                    nresample = 7), args)
@@ -178,13 +144,12 @@ test_that("riposte scores the observed assignment first and streams the rest", {
   d <- data.frame(y = seq_len(62) %% 13, z = c(rep(1:0, c(55, 5)), 0, 1),
                   b = factor(rep(1:2, c(60, 2))))
   G <- sampler_columns(d, 12L, 45L)
+  end <- .Random.seed
   old <- options(riposte.batch_entries = 5L * nrow(d))
   on.exit(options(old))
   observed <- sampler_record_batches()
   # Splitting a precomputed matrix into smaller pieces would give
   # the right results but still allocate all the columns up front.
-  requests <- integer()
-  methods <- character()
   factory <- fastRI::blocked_randomization_batches
   watch <- function(treatment, strata, nperm, batch_size, storage = "double",
                     sampler = "R") {
@@ -197,11 +162,18 @@ test_that("riposte scores the observed assignment first and streams the rest", {
   }
   testthat::local_mocked_bindings(blocked_randomization_batches = watch,
                                   .package = "fastRI")
-  RNGkind("Mersenne-Twister")
-  riposte_test(y ~ z | b, d, seed = 45, nresample = 12, sampler = "fastRI")
-  expect_identical(methods, "cpp_smaller")
-  expect_identical(requests, c(4L, 5L, 3L))
-  seen <- observed$batches
-  expect_identical(vapply(seen, ncol, integer(1)), c(5L, 5L, 3L))
-  expect_identical(unname(do.call(cbind, seen)), unname(G))
+  for (stat in c("minp", "max", "quadratic", "cauchy", "hybrid", "screen")) {
+    requests <- integer()
+    methods <- character()
+    observed$batches <- list()
+    RNGkind("Mersenne-Twister")
+    riposte_test(y ~ z | b, d, seed = 45, nresample = 12, sampler = "fastRI",
+                 statistic = stat)
+    expect_identical(.Random.seed, end)
+    expect_identical(methods, "cpp_smaller")
+    expect_identical(requests, c(4L, 5L, 3L))
+    seen <- observed$batches
+    expect_identical(vapply(seen, ncol, integer(1)), c(5L, 5L, 3L))
+    expect_identical(unname(do.call(cbind, seen)), unname(G))
+  }
 })

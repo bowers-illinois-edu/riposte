@@ -7,7 +7,8 @@
   without fastRI.
 
 * In `riposte_test()`, `sampler = "fastRI"` now selects the C++
-  sampler `cpp_smaller` for unadjusted minimum-p permutation tests.
+  sampler `cpp_smaller` for six unadjusted permutation tests. These
+  are the minimum-p, maximum, quadratic, Cauchy, hybrid and screen.
   The default sampler and its seeded draws are unchanged.
 
 * For `engine = "saddlepoint"`, riposte now calls `fastRI` (formerly

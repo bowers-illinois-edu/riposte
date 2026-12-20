@@ -15,10 +15,13 @@ riposte_check_sampler <- function(sampler, engine, statistic, adjust, gamma) {
   if (!identical(sampler, "fastRI")) {
     stop('sampler must be "riposte" or "fastRI".', call. = FALSE)
   }
-  if (engine != "permute" || statistic != "minp" ||
+  # All six unadjusted combinations score the same assignment batches.
+  # The adaptive test and sensitivity analyses use paired sign patterns.
+  if (engine != "permute" || statistic == "adaptive" ||
       !is.null(adjust) || !is.null(gamma)) {
-    stop('sampler = "fastRI" requires engine = "permute", statistic = "minp", ',
-         'adjust = NULL and gamma = NULL.', call. = FALSE)
+    stop('sampler = "fastRI" requires engine = "permute", adjust = NULL ',
+         'and gamma = NULL. It cannot be used with statistic = "adaptive".',
+         call. = FALSE)
   }
   riposte_require_fastRI('sampler = "fastRI"')
 }
