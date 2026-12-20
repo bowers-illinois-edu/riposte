@@ -24,7 +24,7 @@ For `sampler = "fastRI"` or `engine = "saddlepoint"`, install fastRI
 
 ``` r
 
-remotes::install_github("bowers-illinois-edu/fastRI@v0.1.0")
+remotes::install_github("bowers-illinois-edu/fastRI@v0.1.1")
 ```
 
 With `sampler = "fastRI"`, fastRI draws assignments in batches. Riposte
