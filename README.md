@@ -31,6 +31,13 @@ The default permutation test works without it.
 remotes::install_github("bowers-illinois-edu/fastRI@v0.1.0")
 ```
 
+With `sampler = "fastRI"`, fastRI draws assignments in batches.
+Riposte computes the scores and combines them. This option works
+for unadjusted permutation tests with `statistic` set to `"minp"`,
+`"max"`, `"quadratic"`, `"cauchy"`, `"hybrid"` or `"screen"`.
+It excludes sensitivity analyses with `gamma`. Changing the sampler
+can change the assignments for a given seed.
+
 ## What it does
 
 Given an outcome Y and a block- (or cluster-) randomized design, riposte builds

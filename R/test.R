@@ -168,8 +168,10 @@
 #'  decision `adaptive$reject`. The reported p-value does not depend on `alpha`:
 #'  see [riposte_adaptive_pvalue()].
 #' @param sampler The default `"riposte"` preserves earlier seeded draws.
-#'   For an unadjusted minimum-p permutation test, `"fastRI"` uses the
-#'   `cpp_smaller` sampler in fastRI 0.1.0 or later. Both samplers
+#'   With `engine = "permute"`, `adjust = NULL` and `gamma = NULL`, use
+#'   `"fastRI"` for the `cpp_smaller` sampler in fastRI 0.1.0 or later.
+#'   This option supports `"minp"`, `"max"`, `"quadratic"`, `"cauchy"`,
+#'   `"hybrid"` and `"screen"`. Both samplers
 #'   preserve the treated count in each block and draw whole clusters
 #'   when you specify `clusters`. Record the sampler and seed together.
 #'   The same seed can give different assignments across samplers.
@@ -248,6 +250,8 @@
 #'     packageVersion("fastRI") >= "0.1.0") {
 #'   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
 #'                seed = 1, sampler = "fastRI")
+#'   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
+#'                seed = 1, sampler = "fastRI", statistic = "max")
 #' }
 #'
 #' # the same min-p with randomization p-values inside, for which the min-p's
