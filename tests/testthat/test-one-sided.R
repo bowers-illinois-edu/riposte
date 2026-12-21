@@ -207,7 +207,7 @@ test_that("the quadratic and the screen refuse a one-sided alternative", {
 })
 
 test_that("the saddlepoint Cauchy uses one-sided saddlepoint marginals", {
-  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.0")
   d <- one_sided_design(6, B = 20L, nb = 10L)
   dat <- data.frame(y = d$y, z = d$z, b = d$block)
   low <- riposte_poly_reps(c(2, 5), tail = "lower")
