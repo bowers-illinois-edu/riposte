@@ -1,6 +1,6 @@
 Package: riposte
 Title: Combined Randomization-Based Tests Across Outcome Representations
-Version: 0.0.0.9018
+Version: 0.0.0.9019
 Authors@R: c(
     person(given = "Jake",
            family = "Bowers",
@@ -35,7 +35,7 @@ Imports:
 Suggests:
     CMRSS,
     coin,
-    fastRI (>= 0.1.0),
+    fastRI (>= 0.2.0),
     highs,
     testthat (>= 3.0.0),
     knitr,
@@ -45,7 +45,7 @@ Suggests:
     mvtnorm,
     testtwice
 Remotes:
-    bowers-illinois-edu/fastRI@v0.1.1,
+    bowers-illinois-edu/fastRI@v0.2.0,
     bowers-illinois-edu/CMRSS
 Config/testthat/edition: 3
 Config/Needs/website: pkgdown

@@ -2,7 +2,7 @@
 # 4 * 3 assignments, either 2 can be treated in the first block, but both
 # 1s must be treated in the second block to reach the maximum.
 test_that("one-sided Cauchy includes all ties at both endpoints", {
-  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.0")
   d <- data.frame(y = c(0, 1, 2, 2, 0, 1, 1), z = c(0, 0, 0, 1, 0, 1, 1),
                   b = c(1, 1, 1, 1, 2, 2, 2))
   for (side in c("greater", "less")) {
@@ -17,7 +17,7 @@ test_that("one-sided Cauchy includes all ties at both endpoints", {
 })
 
 test_that("the quadratic uses the paired design and the fastRI saddlepoint tail", {
-  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.0")
   # Six pairs have differences (1,-3) in y and y^2. The other six
   # have differences (1,3). Each contributes one quarter of the outer
   # product to the covariance. The off-diagonal terms therefore cancel.
@@ -38,7 +38,7 @@ test_that("the quadratic uses the paired design and the fastRI saddlepoint tail"
 })
 
 test_that("the default Cauchy alternative counts both tied extremes", {
-  skip_if_not_installed("fastRI", minimum_version = "0.1.0")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.0")
   # For two treated units, the six possible sums are 1, 1, 2, 2, 3, 3.
   # The observed 3 and the reflected 1 are each one unit from the mean.
   d <- data.frame(y = c(0, 1, 1, 2), z = c(0, 0, 1, 1))
