@@ -6,10 +6,10 @@
   The default permutation test still works without fastRI.
 
 * For Cauchy tests with `engine = "saddlepoint"`, riposte now uses
-  the original scores with fastRI 0.1.1 or later. Subtracting block
+  the original scores. Subtracting block
   means first could change ties and p-values when rows changed order.
   We use zeros where treatment or a score is constant within a block.
-  With fastRI 0.1.1 or later we also subtract a common offset when
+  We also subtract a common offset when
   scores have the same sign and are within a factor of two of each
   other. The subtraction is exact. These changes also apply when
   the screen selects Cauchy.

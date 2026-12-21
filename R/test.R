@@ -113,14 +113,13 @@
 #'   not apply. The screen has no large-sample version.
 #'   `"saddlepoint"` uses fastRI 0.2.0 or later without drawing assignments.
 #'   For `"cauchy"`, fastRI counts ties exactly at the smallest and largest
-#'   possible sums. It approximates interior tails. With fastRI 0.1.1 or
-#'   later, riposte uses the original scores to preserve ties. If the
+#'   possible sums. It approximates interior tails. riposte uses the
+#'   original scores to preserve ties. If the
 #'   scores in a block have the same sign and the largest absolute score
 #'   is at most twice the smallest, riposte subtracts the score closest
-#'   to zero. This subtraction is exact. With fastRI 0.1.0 riposte
-#'   subtracts block means. If treatment or a score is constant within
-#'   a block, riposte passes zeros for that score in that block. With
-#'   fastRI 0.1.1 or later, if treatment varies in just one block with
+#'   to zero. This subtraction is exact. If treatment or a score is
+#'   constant within a block, riposte passes zeros for that score in
+#'   that block. If treatment varies in just one block with
 #'   one treated unit or one control, each component p-value is exact
 #'   for the supplied scores. The combined Cauchy p-value remains
 #'   approximate. For `"quadratic"`, fastRI uses a Gaussian

@@ -3,8 +3,8 @@
 #' Computes the unadjusted Cauchy combination using the linear permutation
 #' p-values from fastRI and the Liu-Xie analytic standard-Cauchy tail.
 #'
-#' @param scores centred scores used with earlier versions of fastRI.
-#' @param original retained scores before centring, for fastRI 0.1.1 or later.
+#' @param scores centred scores, used when `original` is `NULL`.
+#' @param original retained scores before centring.
 #' @param z 0/1 treatment vector.
 #' @param block block factor.
 #' @param alternative `"two.sided"`, `"greater"`, or `"less"`, passed to
@@ -16,10 +16,12 @@
 riposte_cauchy_spa <- function(scores, z, block, alternative = "two.sided",
                                original = NULL) {
   riposte_require_fastRI()
-  # Earlier versions can round the permutation mean of uncentred
-  # scores and miss a tie in the opposite tail (see the 49-unit test).
-  use_original <- !is.null(original) &&
-    package_version(getNamespaceVersion("fastRI")) >= "0.1.1"
+  # We pass fastRI the scores before centring whenever the caller
+  # supplies them. fastRI before 0.1.1 could round the permutation mean
+  # of uncentred scores and miss a tie in the opposite tail (see the
+  # 49-unit test). riposte_require_fastRI() stops for fastRI older than
+  # 0.2.0, so no version test is needed here.
+  use_original <- !is.null(original)
   if (use_original) {
     scores <- original
     groups <- as.factor(block)
