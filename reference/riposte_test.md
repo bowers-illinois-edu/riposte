@@ -176,7 +176,7 @@ riposte_test(
   statistic) from their joint normal approximation, instead of to
   redrawn assignments; under the normal model each formula p-value is
   exactly uniform, so `minp`'s `pvalue` setting does not apply. The
-  screen has no large-sample version. `"saddlepoint"` uses fastRI 0.1.0
+  screen has no large-sample version. `"saddlepoint"` uses fastRI 0.2.0
   or later without drawing assignments. For `"cauchy"`, fastRI counts
   ties exactly at the smallest and largest possible sums. It
   approximates interior tails. The combined Cauchy p-value remains
@@ -281,7 +281,7 @@ riposte_test(
 
   The default `"riposte"` preserves earlier seeded draws. With
   `engine = "permute"`, `adjust = NULL` and `gamma = NULL`, use
-  `"fastRI"` for the `cpp_smaller` sampler in fastRI 0.1.0 or later.
+  `"fastRI"` for the `cpp_smaller` sampler in fastRI 0.2.0 or later.
   This option supports `"minp"`, `"max"`, `"quadratic"`, `"cauchy"`,
   `"hybrid"` and `"screen"`. Both samplers preserve the treated count in
   each block and draw whole clusters when you specify `clusters`. Record
@@ -390,7 +390,7 @@ riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1)
 
 # Optional C++ draws for the same design.
 if (requireNamespace("fastRI", quietly = TRUE) &&
-    packageVersion("fastRI") >= "0.1.0") {
+    packageVersion("fastRI") >= "0.2.0") {
   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
                seed = 1, sampler = "fastRI")
   riposte_test(outcome ~ treated | block, data = d, nresample = 499,

@@ -20,11 +20,11 @@ remotes::install_github("bowers-illinois-edu/riposte")
 ```
 
 For `sampler = "fastRI"` or `engine = "saddlepoint"`, install fastRI
-0.1.0 or later. The default permutation test works without it.
+0.2.0 or later. The default permutation test works without it.
 
 ``` r
 
-remotes::install_github("bowers-illinois-edu/fastRI@v0.1.2")
+remotes::install_github("bowers-illinois-edu/fastRI@v0.2.0")
 ```
 
 With `sampler = "fastRI"`, fastRI draws assignments in batches. Riposte
