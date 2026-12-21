@@ -7,6 +7,14 @@
   saddlepoint p-values introduced in fastRI 0.1.1 and 0.1.2. The default
   permutation test still works without fastRI.
 
+- For Cauchy tests with `engine = "saddlepoint"`, riposte now uses the
+  original scores. Subtracting block means first could change ties and
+  p-values when rows changed order. We use zeros where treatment or a
+  score is constant within a block. We also subtract a common offset
+  when scores have the same sign and are within a factor of two of each
+  other. The subtraction is exact. These changes also apply when the
+  screen selects Cauchy.
+
 - In
   [`riposte_test()`](https://bowers-illinois-edu.github.io/riposte/reference/riposte_test.md),
   `sampler = "fastRI"` now selects the C++ sampler `cpp_smaller` for six
