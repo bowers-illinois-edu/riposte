@@ -304,19 +304,28 @@ re-randomizations at least as extreme as observed, with the observed
 assignment included. That observed-inclusion convention makes the test's
 level exactly valid in finite samples for any `nresample` (the p-value
 estimates, rather than equals, the full-enumeration value, so it varies
-with the seed). The closed-form moments and the screen's condition
-number are exact, not Monte-Carlo. With `engine = "asymptotic"`, the
-p-value uses the stated approximation, not a permutation count, and
-`nresample` is zero except for the min-p. Cauchy results from this
-engine also include `component_p`, the individual chi-square p-values,
-and hybrid results add the quadratic's. With `engine = "permute"`,
-hybrid results include `component_p`, the seven observed mid-p values,
-and min-p results include `component_p`, the observed p-values it
-combined, and `minp`, the rule and whether the quadratic combination was
-included. When fastRI draws the assignments, the result includes
-`sampler = "fastRI"`.
+with the seed). Without adjustment, riposte computes the moments and the
+screen's condition number from the design and outcomes. With adjustment,
+it pools the observed assignment and all draws for these calculations.
+With `engine = "asymptotic"`, the p-value uses the stated approximation,
+not a permutation count, and `nresample` is zero except for the min-p.
+Cauchy results from this engine also include `component_p`, the
+individual chi-square p-values, and hybrid results add the quadratic's.
+With `engine = "permute"`, hybrid results include `component_p`, the
+seven observed mid-p values, and min-p results include `component_p`,
+the observed p-values it combined, and `minp`, the rule and whether the
+quadratic combination was included. When fastRI draws the assignments,
+the result includes `sampler = "fastRI"`.
 
 ## Details
+
+With `engine = "permute"`, riposte considers the representations in the
+order listed for the quadratic combination. It keeps a treated sum if
+the sums already kept leave more than `2^-26` of its variance
+unexplained. With nearly redundant scores, changing their order can
+change the statistic, degrees of freedom and p-value. With adjustment,
+riposte computes the quadratic as a fraction from the treated sums R
+stored after each refit. Any rounding in the refits remains.
 
 The chi-square approximation requires a normal limit for the
 standardized treated-score sums on their nondegenerate subspace. A large
