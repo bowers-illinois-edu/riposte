@@ -13,13 +13,13 @@ Source:
 [`DESCRIPTION`](https://github.com/bowers-illinois-edu/riposte/blob/main/DESCRIPTION)
 
 Bowers J, Burton M (2026). *riposte: Combined Randomization-Based Tests
-Across Outcome Representations*. R package version 0.0.0.9019,
+Across Outcome Representations*. R package version 0.0.0.9020,
 <https://github.com/bowers-illinois-edu/riposte>.
 
     @Manual{,
       title = {riposte: Combined Randomization-Based Tests Across Outcome Representations},
       author = {Jake Bowers and Myla Burton},
       year = {2026},
-      note = {R package version 0.0.0.9019},
+      note = {R package version 0.0.0.9020},
       url = {https://github.com/bowers-illinois-edu/riposte},
     }
