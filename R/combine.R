@@ -31,14 +31,9 @@
 ## All of them can read the same draws, so they are compared on one
 ## randomization distribution.
 ##
-## TWO SETS OF FUNCTIONS. Without covariance adjustment the scores are fixed, and
-## riposte_quadratic(), riposte_cauchy(), riposte_max(), and riposte_hybrid()
-## compare assignments exactly (exact-sums.R, exact-quadratic.R,
-## exact-combine.R). With it the scores change at every assignment and R computes
-## them with rounding. The functions ending in _from_T then work on the treated
-## sums as R stores them. Neither set uses a tie tolerance. Under adjustment two
-## assignments that treat units with the same outcomes and covariates get the
-## same sums because riposte computes both from the same assignment (adjust.R).
+## Without adjustment, riposte centers fixed scores within blocks.
+## With adjustment, it centers the refitted sums across assignments
+## (adjusted-sums.R). Both paths compare the centered sums exactly.
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
@@ -86,7 +81,11 @@ riposte_hybrid_from_T <- function(Tmat, mu, Sigma, pooled = FALSE) {
   ## weight. Mid-p values stay strictly inside (0, 1), so a representation whose
   ## treated sum sits at its mean contributes a finite term instead of minus
   ## infinity. Use the same quadratic as the standalone test.
-  q <- riposte_q_distribution(Tmat, mu, Sigma, pooled)
+  if (pooled) {
+    sums <- riposte_pooled_sums(Tmat)
+    return(riposte_hybrid_from_sums(sums, riposte_pooled_cov(sums)))
+  }
+  q <- riposte_q_distribution(Tmat, mu, Sigma)
   P <- cbind(apply(sweep(Tmat, 2, mu), 2, riposte_midp, alternative = "two.sided"),
              quadratic = riposte_q_p(q, "midp"))
   avg <- riposte_exact_cauchy(P)
@@ -167,9 +166,13 @@ riposte_cauchy <- function(scores, z, block, draws = NULL, nresample = 1999L,
   if (length(scores) == 0L) {
     return(list(statistic = NA_real_, p.value = NA_real_, component_midp = numeric(0)))
   }
-  P <- riposte_exact_sum_p(riposte_exact_design_sums(scores, z, block, nresample, draws)$sums,
-                           alternative)
-  c(riposte_exact_cauchy(P), list(component_midp = stats::setNames(P[1L, ], names(scores))))
+  sums <- riposte_exact_design_sums(scores, z, block, nresample, draws)$sums
+  riposte_cauchy_from_sums(sums, alternative)
+}
+
+riposte_cauchy_from_sums <- function(sums, alternative) {
+  P <- riposte_exact_sum_p(sums, alternative)
+  c(riposte_exact_cauchy(P), list(component_midp = stats::setNames(P[1L, ], names(sums))))
 }
 
 #' Hybrid combination (six representations and the quadratic, Cauchy-combined)
@@ -185,11 +188,15 @@ riposte_hybrid <- function(scores, z, block, draws = NULL, nresample = 1999L,
   scores <- riposte_as_exact_scores(scores, block)
   sums <- riposte_exact_design_sums(scores, z, block, nresample, draws)$sums
   if (is.null(Sigma)) { Sigma <- riposte_exact_cov(scores, block, z) }
+  riposte_hybrid_from_sums(sums, Sigma)
+}
+
+riposte_hybrid_from_sums <- function(sums, Sigma) {
   q <- riposte_exact_q(sums, Sigma)
   P <- cbind(riposte_exact_sum_p(sums), quadratic = riposte_exact_p(q$num, "midp"))
   c(riposte_exact_cauchy(P),
     list(df = length(q$kept),
-         component_p = stats::setNames(P[1L, ], c(names(scores), "quadratic"))))
+         component_p = stats::setNames(P[1L, ], colnames(P))))
 }
 
 #' Max combination (largest standardized representation)

@@ -1,5 +1,15 @@
 # riposte (development version)
 
+* With covariate adjustment, riposte now centers the treated sums
+  exactly as stored after each refit. Rounding the pooled mean could
+  split ties or make different departures equal. This could change the
+  p-value for min-p, Cauchy, hybrid or max.
+
+* With or without adjustment, a score named `deparse.level` now
+  contributes a column of p-values to min-p, Cauchy and hybrid tests.
+  The max test now reports small nonzero statistics even when R rounds
+  their squares to zero. This reporting change leaves the p-value unchanged.
+
 * With covariate adjustment, riposte now compares quadratic statistics
   using exact fractions of the treated sums R stored after each refit.
   Rounding the covariance could separate ties and change the quadratic

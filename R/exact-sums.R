@@ -150,7 +150,12 @@ riposte_exact_sum_p <- function(sums, alternative = "two.sided", rule = "midp") 
     oriented <- switch(alternative, two.sided = abs(s$num), greater = s$num, less = -s$num)
     riposte_exact_p(oriented, rule)
   })
-  do.call(cbind, P)
+  ## A score named deparse.level would otherwise supply an argument
+  ## to cbind() instead of contributing a column of p-values.
+  if (!length(P)) { return(NULL) }
+  values <- do.call(cbind, unname(P))
+  colnames(values) <- names(P)
+  values
 }
 
 #' Exact mid-p or randomization p-values of every treated sum

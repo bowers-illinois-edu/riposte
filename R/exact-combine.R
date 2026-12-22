@@ -63,7 +63,16 @@ riposte_exact_max <- function(sums, Sigma, alternative = "two.sided") {
     largest[above] <- sq$num[[i]][above]
   }
   first <- riposte_exact_double(largest[1L], sq$den)
-  list(statistic = sign(first) * sqrt(abs(first)), p.value = riposte_exact_upper_p(largest),
+  ## R can store a departure even when its square rounds to zero.
+  ## Multiplying the exact square by 2^1200 brings even (2^-1074)^2
+  ## into the normal range. Undo the scaling after taking the root.
+  scale <- 1
+  if (abs(first) < .Machine$double.xmin && largest[1L] != 0) {
+    scale <- 2^600
+    first <- riposte_exact_double(largest[1L] * gmp::as.bigz(scale)^2, sq$den)
+  }
+  statistic <- sign(first) * sqrt(abs(first)) / scale
+  list(statistic = statistic, p.value = riposte_exact_upper_p(largest),
        which = names(sums)[which])
 }
 

@@ -210,9 +210,14 @@
 #' the order listed for the quadratic combination. It keeps a treated sum
 #' if the sums already kept leave more than `2^-26` of its variance
 #' unexplained. With nearly redundant scores, changing their order can
-#' change the statistic, degrees of freedom and p-value. With adjustment,
-#' riposte computes the quadratic as a fraction from the treated sums
-#' R stored after each refit. Any rounding in the refits remains.
+#' change the statistic, degrees of freedom and p-value.
+#'
+#' With adjustment, riposte centers the treated sums R stored after each
+#' refit. It gives the observed assignment and every draw equal weight,
+#' including repeated draws. It computes the departures from this pooled
+#' mean and the quadratic as exact fractions. Rounding in the refits
+#' remains. The normal and chi-square tail probabilities used with
+#' `minp = riposte_minp_control(pvalue = "asymptotic")` still involve rounding.
 #'
 #' The chi-square approximation requires a normal limit for the standardized
 #' treated-score sums on their nondegenerate subspace. A large number of units

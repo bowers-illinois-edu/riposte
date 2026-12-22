@@ -196,48 +196,6 @@ riposte_minp_block_exact <- function(yq, y, z, block, representations, spec) {
   scores[!constant]
 }
 
-## ---- the combination on a statistics matrix ----------------------------------
-
-## Tmat is (1 + nresample) x representations, row 1 the observed assignment. mu
-## and Sigma are the null mean and covariance of the treated sums: closed-form
-## without adjustment, pooled over the rows with it. The K p-values are kept on
-## the log scale, so that a formula p-value too small to represent still orders
-## the assignments. Equal p-values have equal logarithms, so the smallest are
-## compared as they are. The adjusted path uses this function (combine.R says
-## why); riposte_minp() below compares the treated sums exactly.
-riposte_minp_from_T <- function(Tmat, alternative = "two.sided", pvalue = "midp",
-                                quadratic = FALSE, mu = NULL, Sigma = NULL, pooled = FALSE) {
-  if (quadratic && alternative != "two.sided")
-    riposte_minp_one_sided_error(alternative)
-  if (is.null(mu)) mu <- numeric(ncol(Tmat))
-  if (is.null(Sigma) && (quadratic || pvalue == "asymptotic"))
-    stop("the quadratic combination and the asymptotic rule need the null ",
-         "covariance of the treated sums.", call. = FALSE)
-  D <- sweep(Tmat, 2, mu)
-  logP <- switch(
-    pvalue,
-    midp = log(apply(D, 2, riposte_midp, alternative = alternative)),
-    randomization = log(apply(D, 2, riposte_randp, alternative = alternative)),
-    asymptotic = {
-      sdv <- sqrt(pmax(diag(Sigma), 0))
-      sdv[sdv == 0] <- Inf                 # a sum with no variance never departs
-      z <- sweep(D, 2, sdv, "/")
-      if (alternative == "two.sided")
-        stats::pchisq(z^2, df = 1, lower.tail = FALSE, log.p = TRUE)
-      else
-        stats::pnorm(if (alternative == "greater") z else -z,
-                     lower.tail = FALSE, log.p = TRUE)
-    })
-  logP <- matrix(logP, nrow = nrow(Tmat), dimnames = list(NULL, colnames(Tmat)))
-  df <- NA_integer_
-  if (quadratic) {
-    q <- riposte_q_distribution(Tmat, mu, Sigma, pooled)
-    df <- q$df
-    logP <- cbind(logP, quadratic = riposte_q_logp(q, pvalue))
-  }
-  riposte_minp_smallest(logP, pvalue, quadratic, df)
-}
-
 ## The min-p from the logarithms of its K p-values, one row per assignment, the
 ## observed one first
 riposte_minp_smallest <- function(logP, pvalue, quadratic, df) {
@@ -304,6 +262,14 @@ riposte_minp <- function(scores, z, block, draws = NULL,
   ## same assignments in one pass
   all_sums <- riposte_exact_design_sums(scores, z, block, nresample, draws, block_scores)
 
+  riposte_minp_from_sums(all_sums$sums, Sigma, alternative, pvalue, quadratic,
+                         all_sums$block_sums, block_scores, block, z)
+}
+
+## Both paths now use the same comparisons once the sums are centered.
+riposte_minp_from_sums <- function(sums, Sigma, alternative, pvalue, quadratic,
+                                   block_sums = NULL, block_scores = NULL,
+                                   block = NULL, z = NULL) {
   ## the p-value of a statistic for which large values are extreme, given its
   ## exact value num / den at every assignment
   upper <- function(v, df) {
@@ -314,19 +280,19 @@ riposte_minp <- function(scores, z, block, draws = NULL,
     }
   }
   logP <- if (pvalue == "asymptotic") {
-    riposte_minp_normal_tails(all_sums$sums, Sigma, alternative)
+    riposte_minp_normal_tails(sums, Sigma, alternative)
   } else {
-    log(riposte_exact_sum_p(all_sums$sums, alternative, pvalue))
+    log(riposte_exact_sum_p(sums, alternative, pvalue))
   }
-  colnames(logP) <- names(scores)
+  colnames(logP) <- names(sums)
   df <- NA_integer_
   if (quadratic) {
-    q <- riposte_exact_q(all_sums$sums, Sigma)
+    q <- riposte_exact_q(sums, Sigma)
     df <- length(q$kept)
     logP <- cbind(logP, quadratic = upper(q, df))
   }
   for (nm in names(block_scores)) {
-    bs <- riposte_exact_block_stat(all_sums$block_sums[[nm]], block_scores[[nm]], block, z)
+    bs <- riposte_exact_block_stat(block_sums[[nm]], block_scores[[nm]], block, z)
     logP <- cbind(logP, upper(bs, bs$df))
     colnames(logP)[ncol(logP)] <- paste0("block_", nm)
   }
