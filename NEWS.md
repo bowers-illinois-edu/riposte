@@ -1,5 +1,17 @@
 # riposte (development version)
 
+* With covariate adjustment, riposte now compares quadratic statistics
+  using exact fractions of the treated sums R stored after each refit.
+  Rounding the covariance could separate ties and change the quadratic
+  p-value or the combined min-p when only the draw order changed.
+  The hybrid and screen use the same correction.
+
+* Adjusted permutation tests now use the same rule for nearly redundant
+  scores as unadjusted tests. In the order listed, riposte keeps a score
+  if the previously kept scores leave more than `2^-26` of its variance
+  unexplained. With nearly redundant scores, the order of the scores
+  can affect the quadratic statistic, its degrees of freedom and p-value.
+
 * `engine = "saddlepoint"` and `sampler = "fastRI"` now require
   fastRI 0.2.0 or later. This minimum includes the corrections to
   linear saddlepoint p-values introduced in fastRI 0.1.1 and 0.1.2.

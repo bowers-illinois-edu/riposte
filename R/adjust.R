@@ -216,7 +216,15 @@ riposte_adjusted_combination <- function(Tmat, statistic, screen_control,
   ## the observed statistic out-of-sample to its own metric and the test
   ## anti-conservative (badly so at small nresample: size ~0.12 vs 0.05).
   mu <- colMeans(Tmat)
-  Sigma <- stats::cov(Tmat)
+  ## A change in draw order must not change the screen's choice or
+  ## shrinkage. Sort only for that calculation. The quadratic itself
+  ## uses exact pooled moments of the original rows.
+  if (statistic == "screen") {
+    rows <- do.call(order, unname(as.list(as.data.frame(Tmat))))
+    Sigma <- stats::cov(Tmat[rows, , drop = FALSE])
+  } else {
+    Sigma <- stats::cov(Tmat)
+  }
   riposte_assert_testable(Sigma)
 
   scr <- riposte_screen(Sigma, screen_control)
@@ -227,15 +235,16 @@ riposte_adjusted_combination <- function(Tmat, statistic, screen_control,
   res <- switch(
     chosen,
     quadratic = {
-      Sig <- if (statistic == "screen" && scr$method == "shrink") scr$Sigma else Sigma
-      riposte_quadratic_from_T(Tmat, mu, Sig)
+      shrink <- statistic == "screen" && scr$method == "shrink"
+      lambda <- if (shrink) { scr$lambda } else { 0 }
+      riposte_quadratic_from_T(Tmat, mu, Sigma, pooled = TRUE, lambda = lambda)
     },
     cauchy = riposte_cauchy_from_T(Tmat, alternative, mu = mu),
     max    = riposte_max_from_T(Tmat, mu, sqrt(diag(Sigma)), alternative),
     ## the pooled mean, not zero, is the null mean of a refit residual sum
     minp   = riposte_minp_from_T(Tmat, alternative, minp_pvalue, minp_quadratic,
-                                 mu = mu, Sigma = Sigma),
-    hybrid = riposte_hybrid_from_T(Tmat, mu, Sigma)
+                                 mu = mu, Sigma = Sigma, pooled = TRUE),
+    hybrid = riposte_hybrid_from_T(Tmat, mu, Sigma, pooled = TRUE)
   )
   list(result = res, chosen = chosen, screen = if (statistic == "screen") scr else NULL,
        condition = scr$condition)

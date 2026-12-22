@@ -234,8 +234,10 @@ With \code{engine = "permute"}, the p-value is the share of the
 observed assignment included. That observed-inclusion convention makes the
 test's level exactly valid in finite samples for any \code{nresample} (the p-value
 estimates, rather than equals, the full-enumeration value, so it varies with
-the seed). The closed-form moments and the screen's condition number are
-exact, not Monte-Carlo. With \code{engine = "asymptotic"}, the p-value uses
+the seed). Without adjustment, riposte computes the moments and the
+screen's condition number from the design and outcomes. With adjustment,
+it pools the observed assignment and all draws for these calculations.
+With \code{engine = "asymptotic"}, the p-value uses
 the stated approximation, not a permutation count, and \code{nresample} is zero
 except for the min-p.
 Cauchy results from this engine also include \code{component_p}, the individual
@@ -250,6 +252,14 @@ result includes \code{sampler = "fastRI"}.
 Combined randomization-based test of the sharp null
 }
 \details{
+With \code{engine = "permute"}, riposte considers the representations in
+the order listed for the quadratic combination. It keeps a treated sum
+if the sums already kept leave more than \code{2^-26} of its variance
+unexplained. With nearly redundant scores, changing their order can
+change the statistic, degrees of freedom and p-value. With adjustment,
+riposte computes the quadratic as a fraction from the treated sums
+R stored after each refit. Any rounding in the refits remains.
+
 The chi-square approximation requires a normal limit for the standardized
 treated-score sums on their nondegenerate subspace. A large number of units
 alone does not ensure this when individual scores dominate their variance.

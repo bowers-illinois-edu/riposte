@@ -3,11 +3,10 @@
 ## THE POINT. From the representation linear statistics, riposte forms three
 ## combinations, all referred to the randomization distribution:
 ##   quadratic  (T - mu)' Sigma^+ (T - mu) using the FULL permutation covariance
-##              (closed-form mu, Sigma; Moore-Penrose inverse of the correlation
-##              matrix, riposte_std_pinv()).
-##              The STATISTIC uses the exact closed-form moments (not estimated
-##              from the draws, which made the proposal's version anti-conservative
-##              by O(1/nresample)); its P-VALUE is the share of the randomization
+##              of the sums kept by riposte_exact_keep().
+##              Without adjustment the moments are closed-form. With
+##              adjustment we pool the observed and redrawn statistics.
+##              The p-value is the share of the randomization
 ##              distribution at least as large as observed. Pools overlapping
 ##              evidence.
 ##   cauchy     mean of the pole-aware Cauchy transform of the representations'
@@ -30,8 +29,7 @@
 ## with the outcome, "less" asks whether treated outcomes are lower (harm).
 ##
 ## All of them can read the same draws, so they are compared on one
-## randomization distribution. Only the references are Monte-Carlo; the
-## quadratic's moments and the max's scales are closed-form.
+## randomization distribution.
 ##
 ## TWO SETS OF FUNCTIONS. Without covariance adjustment the scores are fixed, and
 ## riposte_quadratic(), riposte_cauchy(), riposte_max(), and riposte_hybrid()
@@ -61,15 +59,13 @@ riposte_q_from_T <- function(Tmat, mu, inv) {
   q
 }
 
-riposte_quadratic_from_T <- function(Tmat, mu, Sigma) {
-  ## invert the correlation matrix of the score sums, not their covariance
-  ## (issue #1): in exact arithmetic Q is the same either way, but the rank sum's
-  ## variance can be 10^7 times the raw sum's, and a cutoff relative to the
-  ## largest eigenvalue of Sigma then drops real directions and makes Q depend
-  ## on the units of Y
-  inv <- riposte_std_pinv(Sigma)
-  q <- riposte_q_from_T(Tmat, mu, inv)
-  list(statistic = unname(q[1]), p.value = riposte_perm_pvalue(q), df = inv$rank)
+riposte_quadratic_from_T <- function(Tmat, mu, Sigma, pooled = FALSE, lambda = 0) {
+  q <- riposte_q_distribution(Tmat, mu, Sigma, pooled, lambda)
+  if (!is.null(q$num)) {
+    return(list(statistic = riposte_exact_double(q$num[1L], q$den),
+                p.value = riposte_exact_upper_p(q$num), df = q$df))
+  }
+  list(statistic = unname(q$value[1]), p.value = riposte_perm_pvalue(q$value), df = q$df)
 }
 
 riposte_cauchy_from_T <- function(Tmat, alternative = "two.sided", mu = NULL) {
@@ -83,20 +79,18 @@ riposte_cauchy_from_T <- function(Tmat, alternative = "two.sided", mu = NULL) {
        component_midp = stats::setNames(P[1, ], colnames(Tmat)))
 }
 
-riposte_hybrid_from_T <- function(Tmat, mu, Sigma) {
+riposte_hybrid_from_T <- function(Tmat, mu, Sigma, pooled = FALSE) {
   ## The Hybrid referred to the randomization distribution: at every
   ## assignment, the Cauchy terms of the representations' two-sided mid-p values
   ## and of the quadratic's mid-p value (large Q is extreme), averaged with equal
   ## weight. Mid-p values stay strictly inside (0, 1), so a representation whose
   ## treated sum sits at its mean contributes a finite term instead of minus
-  ## infinity. The quadratic uses the same correlation-scale inverse as
-  ## riposte_quadratic_from_T().
-  inv <- riposte_std_pinv(Sigma)
-  q <- riposte_q_from_T(Tmat, mu, inv)
+  ## infinity. Use the same quadratic as the standalone test.
+  q <- riposte_q_distribution(Tmat, mu, Sigma, pooled)
   P <- cbind(apply(sweep(Tmat, 2, mu), 2, riposte_midp, alternative = "two.sided"),
-             quadratic = riposte_midp(q, alternative = "greater"))
+             quadratic = riposte_q_p(q, "midp"))
   avg <- riposte_exact_cauchy(P)
-  list(statistic = avg$statistic, p.value = avg$p.value, df = inv$rank,
+  list(statistic = avg$statistic, p.value = avg$p.value, df = q$df,
        component_p = stats::setNames(P[1, ], colnames(P)))
 }
 

@@ -206,7 +206,7 @@ riposte_minp_block_exact <- function(yq, y, z, block, representations, spec) {
 ## compared as they are. The adjusted path uses this function (combine.R says
 ## why); riposte_minp() below compares the treated sums exactly.
 riposte_minp_from_T <- function(Tmat, alternative = "two.sided", pvalue = "midp",
-                                quadratic = FALSE, mu = NULL, Sigma = NULL) {
+                                quadratic = FALSE, mu = NULL, Sigma = NULL, pooled = FALSE) {
   if (quadratic && alternative != "two.sided")
     riposte_minp_one_sided_error(alternative)
   if (is.null(mu)) mu <- numeric(ncol(Tmat))
@@ -231,16 +231,9 @@ riposte_minp_from_T <- function(Tmat, alternative = "two.sided", pvalue = "midp"
   logP <- matrix(logP, nrow = nrow(Tmat), dimnames = list(NULL, colnames(Tmat)))
   df <- NA_integer_
   if (quadratic) {
-    ## the same correlation-scale inverse as riposte_quadratic_from_T()
-    inv <- riposte_std_pinv(Sigma)
-    q <- riposte_q_from_T(D, 0, inv)
-    df <- inv$rank
-    logq <- switch(
-      pvalue,
-      midp = log(riposte_midp(q, alternative = "greater")),
-      randomization = log(riposte_randp(q, alternative = "greater")),
-      asymptotic = stats::pchisq(q, df = df, lower.tail = FALSE, log.p = TRUE))
-    logP <- cbind(logP, quadratic = logq)
+    q <- riposte_q_distribution(Tmat, mu, Sigma, pooled)
+    df <- q$df
+    logP <- cbind(logP, quadratic = riposte_q_logp(q, pvalue))
   }
   riposte_minp_smallest(logP, pvalue, quadratic, df)
 }
