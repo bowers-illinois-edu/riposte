@@ -7,15 +7,15 @@ test_that("riposte suggests the released fastRI without requiring it", {
   suggests <- trimws(strsplit(fields[1, "Suggests"], ",", fixed = TRUE)[[1]])
   remotes <- trimws(strsplit(fields[1, "Remotes"], ",", fixed = TRUE)[[1]])
 
-  expect_true("fastRI (>= 0.2.0)" %in% suggests)
+  expect_true("fastRI (>= 0.2.1)" %in% suggests)
   expect_false(grepl("fastRI", fields[1, "Imports"], fixed = TRUE))
   expect_identical(grep("/fastRI(@|$)", remotes, value = TRUE),
-                   "bowers-illinois-edu/fastRI@v0.2.0")
+                   "bowers-illinois-edu/fastRI@v0.2.1")
 
   # The README is available in the source checkout. R need not install it.
   readme <- test_path("..", "..", "README.md")
   if (file.exists(readme)) {
-    command <- 'remotes::install_github("bowers-illinois-edu/fastRI@v0.2.0")'
+    command <- 'remotes::install_github("bowers-illinois-edu/fastRI@v0.2.1")'
     expect_true(command %in% readLines(readme, warn = FALSE))
   }
 })
@@ -25,7 +25,7 @@ test_that("riposte suggests the released fastRI without requiring it", {
 # extremes. We treat the lower score in every pair or the higher
 # score in every pair. Measuring in tenths preserves both extremes.
 test_that("the two-sided p-value includes both extremes even when their probabilities differ", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.0")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.1")
   for (unit in c(1, 0.1)) {
     for (pair in list(1:0, 0:1)) {
       d <- data.frame(y = rep(c(1, 2) * unit, 5), z = rep(pair, 5),
@@ -46,15 +46,15 @@ test_that("the two-sided p-value includes both extremes even when their probabil
 })
 
 # We also run this file in separate R sessions without fastRI and
-# with fastRI 0.1.2. Users can still reproduce their seeded default test.
+# with fastRI 0.2.0. Users can still reproduce their seeded default test.
 test_that("only the optional calls require the released fastRI", {
   d <- data.frame(y = c(0, 4, 3, 2, 9, 6), z = rep(0:1, 3))
   ordinary <- riposte_test(y ~ z, d, nresample = 19, seed = 719)
   expect_identical(ordinary$engine, "permute")
   if (!requireNamespace("fastRI", quietly = TRUE) ||
-      packageVersion("fastRI") < "0.2.0") {
-    hint <- paste("requires fastRI 0.2.0 or later. Install it with",
-                  '  remotes::install_github("bowers-illinois-edu/fastRI@v0.2.0")',
+      packageVersion("fastRI") < "0.2.1") {
+    hint <- paste("requires fastRI 0.2.1 or later. Install it with",
+                  '  remotes::install_github("bowers-illinois-edu/fastRI@v0.2.1")',
                   sep = "\n")
     before <- .Random.seed
     expect_error(riposte_test(y ~ z, d, nresample = 19, seed = 123,

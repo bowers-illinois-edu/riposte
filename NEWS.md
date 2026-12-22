@@ -23,7 +23,7 @@
   can affect the quadratic statistic, its degrees of freedom and p-value.
 
 * `engine = "saddlepoint"` and `sampler = "fastRI"` now require
-  fastRI 0.2.0 or later. This minimum includes the corrections to
+  fastRI 0.2.1 or later. This minimum includes the corrections to
   linear saddlepoint p-values introduced in fastRI 0.1.1 and 0.1.2.
   The default permutation test still works without fastRI.
 

@@ -3,7 +3,7 @@
 # The helpers in helper-exact*.R compute the scores and combinations from
 # their definitions, independently of the implementation in R/.
 test_that("unadjusted combinations use the same fastRI assignments and count ties", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.0")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.1")
   old <- options("riposte.batch_entries")
   on.exit(options(old))
   for (blocked in c(TRUE, FALSE)) {
@@ -59,7 +59,7 @@ test_that("unadjusted combinations use the same fastRI assignments and count tie
 })
 
 test_that("each combination uses whole schools as the randomized units", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.0")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.1")
   skip_if_not_installed("testthat", minimum_version = "3.2.0")
   d <- sampler_study()
   sizes <- rep(2:5, 4)
@@ -85,7 +85,7 @@ test_that("each combination uses whole schools as the randomized units", {
 })
 
 test_that("ties include repeats and different assignments at the same distance", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.0")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.1")
   d <- data.frame(y = c(1, 0), z = c(1, 0), b = factor(c(1, 1)))
   G <- sampler_columns(d, 30L, 719L)
   # With one representation every repeat of the treated high score
