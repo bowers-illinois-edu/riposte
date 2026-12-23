@@ -151,7 +151,9 @@ riposte_exact_scores <- function(yq, y, block, representations = riposte_reps_de
       riposte_exact_check_scores(whole, n, "the whole design")
       whole <- gmp::as.bigq(whole)
     }
-    s <- lapply(names(blocks), function(b) {
+    # An empty name or an explicit NA level identifies a real block,
+    # but neither can be used to retrieve a list element by name.
+    s <- lapply(seq_along(blocks), function(b) {
       ix <- blocks[[b]]
       sb <- if (is.null(whole)) { riposte_exact_block_scores(f, outcomes[[b]], y[ix]) } else { whole[ix] }
       ## centred exactly, so the null mean of every treated sum is exactly 0

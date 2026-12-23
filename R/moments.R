@@ -55,7 +55,7 @@ riposte_sw_moments <- function(scores, z, block) {
   scores <- as.matrix(scores)
   storage.mode(scores) <- "double"
   z <- as.numeric(z)
-  block <- as.factor(block)
+  block <- riposte_design_factor(block)
   n <- nrow(scores)
   if (length(z) != n || length(block) != n)
     stop("`scores`, `z`, and `block` must describe the same units.", call. = FALSE)

@@ -47,7 +47,7 @@ riposte_draw_generator <- function(z, block) {
   if (length(block) != n)
     stop("`z` and `block` must have the same length.", call. = FALSE)
   ## index sets and treated counts per block, from the observed assignment
-  idx_list <- split(seq_len(n), block)
+  idx_list <- split(seq_len(n), riposte_design_factor(block))
   nt <- vapply(idx_list, function(ix) sum(z[ix]), numeric(1))
   one_draw <- function() {
     g <- numeric(n)
