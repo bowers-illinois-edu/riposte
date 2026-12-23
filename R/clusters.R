@@ -58,18 +58,23 @@ riposte_resolve_clusters <- function(clusters, data, n) {
 #' @noRd
 riposte_collapse_clusters <- function(y, z, block, cluster, X = NULL, agg = mean,
                                       yq = NULL) {
-  cluster <- as.factor(cluster)
-  idx <- split(seq_along(cluster), cluster, drop = TRUE)
+  # Drop only unobserved schools. Refactoring inside split() can
+  # omit a school whose label is an explicit NA level.
+  cluster <- droplevels(riposte_design_factor(cluster))
+  block <- riposte_design_factor(block)
+  idx <- split(seq_along(cluster), cluster)
 
-  ## validate the two cluster-randomization facts, naming the offending cluster
-  for (g in names(idx)) {
+  # Check membership by position, including a school with an empty name.
+  for (g in seq_along(idx)) {
     i <- idx[[g]]
-    if (length(unique(z[i])) > 1L)
+    if (length(unique(z[i])) > 1L) {
       stop(sprintf("treatment varies within cluster '%s'; cluster-randomized treatment must be constant within a cluster.",
-                   g), call. = FALSE)
-    if (length(unique(as.character(block[i]))) > 1L)
+                   names(idx)[g]), call. = FALSE)
+    }
+    if (length(unique(block[i])) > 1L) {
       stop(sprintf("cluster '%s' spans more than one block; clusters must nest within blocks.",
-                   g), call. = FALSE)
+                   names(idx)[g]), call. = FALSE)
+    }
   }
 
   yg <- unname(vapply(idx, function(i) agg(y[i]), numeric(1)))
@@ -90,10 +95,14 @@ riposte_collapse_clusters <- function(y, z, block, cluster, X = NULL, agg = mean
     }
   }
   zg <- vapply(idx, function(i) z[i][1], numeric(1))
-  bg <- factor(vapply(idx, function(i) as.character(block[i][1]), character(1)))
+  # Keep the previous alphabetical order of district labels for seeded
+  # draws. The parser has already rejected genuinely missing codes.
+  first <- vapply(idx, function(i) { i[1L] }, integer(1))
+  bg <- factor(as.character(block[first]), exclude = NULL)
+  names(bg) <- names(idx)
   Xg <- if (!is.null(X))
     do.call(rbind, lapply(idx, function(i) colMeans(X[i, , drop = FALSE]))) else NULL
 
   list(y = yg, yq = yqg, z = unname(zg), block = bg, X = Xg,
-       cluster = factor(names(idx)), n_clusters = length(idx), n_units = length(cluster))
+       cluster = factor(names(idx), exclude = NULL), n_clusters = length(idx), n_units = length(cluster))
 }

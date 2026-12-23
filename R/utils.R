@@ -66,7 +66,7 @@ riposte_parse_design <- function(formula, data, blocks = NULL) {
                    v[1], sum(is.na(val))), call. = FALSE)
   }
 
-  list(y = y, z = z, block = as.factor(block))
+  list(y = y, z = z, block = riposte_design_factor(block))
 }
 
 #' Validate the re-randomization count

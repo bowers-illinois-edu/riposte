@@ -81,7 +81,7 @@ riposte_score_columns <- function(y, block, representations) {
   n <- length(y)
   if (length(block) != n)
     stop("`y` and `block` must have the same length.", call. = FALSE)
-  block <- as.factor(block)
+  block <- riposte_design_factor(block)
   idx_list <- split(seq_len(n), block)
 
   ## apply one representation across all blocks, returning a length-n vector in
