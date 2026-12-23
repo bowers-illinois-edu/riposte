@@ -20,7 +20,7 @@ riposte_cauchy_spa <- function(scores, z, block, alternative = "two.sided",
   # supplies them. fastRI before 0.1.1 could round the permutation mean
   # of uncentred scores and miss a tie in the opposite tail (see the
   # 49-unit test). riposte_require_fastRI() stops for fastRI older than
-  # 0.2.1, so no version test is needed here.
+  # 0.2.2, so no version test is needed here.
   use_original <- !is.null(original)
   if (use_original) {
     scores <- original

@@ -131,7 +131,7 @@ refers the smallest to \code{nresample} draws of the standardized statistics
 approximation, instead of to redrawn assignments; under the normal model
 each formula p-value is exactly uniform, so \code{minp}'s \code{pvalue} setting does
 not apply. The screen has no large-sample version.
-\code{"saddlepoint"} uses fastRI 0.2.1 or later without drawing assignments.
+\code{"saddlepoint"} uses fastRI 0.2.2 or later without drawing assignments.
 For \code{"cauchy"}, fastRI counts ties exactly at the smallest and largest
 possible sums. It approximates interior tails. riposte uses the
 original scores to preserve ties. If the
@@ -219,7 +219,7 @@ see \code{\link[=riposte_adaptive_pvalue]{riposte_adaptive_pvalue()}}.}
 
 \item{sampler}{The default \code{"riposte"} preserves earlier seeded draws.
 With \code{engine = "permute"}, \code{adjust = NULL} and \code{gamma = NULL}, use
-\code{"fastRI"} for the \code{cpp_smaller} sampler in fastRI 0.2.1 or later.
+\code{"fastRI"} for the \code{cpp_smaller} sampler in fastRI 0.2.2 or later.
 This option supports \code{"minp"}, \code{"max"}, \code{"quadratic"}, \code{"cauchy"},
 \code{"hybrid"} and \code{"screen"}. Both samplers
 preserve the treated count in each block and draw whole clusters
@@ -316,7 +316,7 @@ riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1)
 
 # Optional C++ draws for the same design.
 if (requireNamespace("fastRI", quietly = TRUE) &&
-    packageVersion("fastRI") >= "0.2.1") {
+    packageVersion("fastRI") >= "0.2.2") {
   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
                seed = 1, sampler = "fastRI")
   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
