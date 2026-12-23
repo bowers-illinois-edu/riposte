@@ -1,4 +1,20 @@
 riposte_design_factor <- function(x) {
+  # Direct calls to the score, moment and draw functions bypass the
+  # formula checks. With an explicit NA level, droplevels() can assign
+  # a row with a missing code to that level.
+  if (anyNA(x)) {
+    stop("block or cluster labels contain missing values.", call. = FALSE)
+  }
+  if (is.factor(x)) {
+    # Subsetting can leave blocks with no rows. Keep the order of the
+    # observed levels because it determines which block we sample first.
+    # Avoid rebuilding the factor on every draw of an adjusted test.
+    if (any(tabulate(x, nbins = nlevels(x)) == 0L)) {
+      return(droplevels(x))
+    }
+    return(x)
+  }
+
   # An integer64 vector uses double storage for integer bits. Reading
   # those bits as doubles can turn valid IDs into NaNs.
   if (inherits(x, "integer64") || (!is.double(x) && !is.complex(x))) {
