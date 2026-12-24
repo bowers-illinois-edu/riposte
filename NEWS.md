@@ -36,6 +36,18 @@
   other. The subtraction is exact. These changes also apply when
   the screen selects Cauchy.
 
+* riposte now finds a block's median from the values before R rounds
+  them. For the Huber representation, riposte divides by the block's
+  median absolute deviation. In 0.0.0.9018 riposte sorted the absolute
+  deviations as R stores them, rounded to about 16 digits. R could
+  store two different deviations, such as 10^18 - 2 and 10^18 - 1, as
+  the same number. riposte could then take either one as the median
+  absolute deviation, depending on the order of the rows. That happened
+  only when outcomes in one block differed by a factor of about 10^16
+  or more, such as 1, 2 and 10^18. For such outcomes the Huber scores
+  can differ from those of 0.0.0.9018. The p-value of any permutation
+  test that uses the Huber scores can differ too.
+
 * In `riposte_test()`, `sampler = "fastRI"` now selects the C++
   sampler `cpp_smaller` for six unadjusted permutation tests. These
   are the minimum-p, maximum, quadratic, Cauchy, hybrid and screen.
