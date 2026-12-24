@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">riposte</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9021</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9022</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,7 @@
 <li><p>Adjusted permutation tests now use the same rule for nearly redundant scores as unadjusted tests. In the order listed, riposte keeps a score if the previously kept scores leave more than <code>2^-26</code> of its variance unexplained. With nearly redundant scores, the order of the scores can affect the quadratic statistic, its degrees of freedom and p-value.</p></li>
 <li><p><code>engine = "saddlepoint"</code> and <code>sampler = "fastRI"</code> now require fastRI 0.2.2 or later. This minimum includes the corrections to linear saddlepoint p-values introduced in fastRI 0.1.1 and 0.1.2. The default permutation test still works without fastRI.</p></li>
 <li><p>For Cauchy tests with <code>engine = "saddlepoint"</code>, riposte now uses the original scores. Subtracting block means first could change ties and p-values when rows changed order. We use zeros where treatment or a score is constant within a block. We also subtract a common offset when scores have the same sign and are within a factor of two of each other. The subtraction is exact. These changes also apply when the screen selects Cauchy.</p></li>
+<li><p>riposte now finds a block’s median from the values before R rounds them. For the Huber representation, riposte divides by the block’s median absolute deviation. In 0.0.0.9018 riposte sorted the absolute deviations as R stores them, rounded to about 16 digits. R could store two different deviations, such as 10^18 - 2 and 10^18 - 1, as the same number. riposte could then take either one as the median absolute deviation, depending on the order of the rows. That happened only when outcomes in one block differed by a factor of about 10^16 or more, such as 1, 2 and 10^18. For such outcomes the Huber scores can differ from those of 0.0.0.9018. The p-value of any permutation test that uses the Huber scores can differ too.</p></li>
 <li><p>In <code><a href="../reference/riposte_test.html">riposte_test()</a></code>, <code>sampler = "fastRI"</code> now selects the C++ sampler <code>cpp_smaller</code> for six unadjusted permutation tests. These are the minimum-p, maximum, quadratic, Cauchy, hybrid and screen. The default sampler and its seeded draws are unchanged.</p></li>
 <li><p>For <code>engine = "saddlepoint"</code>, riposte now calls <code>fastRI</code> (formerly <code>fastperm</code>). At the smallest and largest possible treated sums, fastRI counts every assignment tied at the extreme. This can change Cauchy p-values. The default permutation test still works without either package.</p></li>
 </ul></div>
