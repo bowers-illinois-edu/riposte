@@ -408,7 +408,7 @@ riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1)
 #>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 7 p-values (mid-p values; quadratic combination included)
-#>   statistic = 0.0070,  p-value = 0.0420
+#>   statistic = 0.0020,  p-value = 0.0100
 
 # Optional C++ draws for the same design.
 if (requireNamespace("fastRI", quietly = TRUE) &&
@@ -423,7 +423,7 @@ if (requireNamespace("fastRI", quietly = TRUE) &&
 #>   assignment sampler: fastRI (cpp_smaller)
 #>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: max
-#>   statistic = 2.6191,  p-value = 0.0240
+#>   statistic = 2.9245,  p-value = 0.0060
 
 # the same min-p with randomization p-values inside, for which the min-p's
 # p-value is at most 7 times the smallest of the seven
@@ -434,7 +434,7 @@ riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1,
 #>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 7 p-values (randomization p-values; quadratic combination included)
-#>   statistic = 0.0080,  p-value = 0.0420
+#>   statistic = 0.0040,  p-value = 0.0180
 
 # one representation, the raw outcome: every statistic then gives the same
 # permutation test, with the p-value of the difference in means within blocks
@@ -446,7 +446,7 @@ riposte_test(outcome ~ treated | block, data = d, representations = raw,
 #>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: minp
 #>   min-p over 2 p-values (mid-p values; quadratic combination included)
-#>   statistic = 0.0070,  p-value = 0.0080
+#>   statistic = 0.0050,  p-value = 0.0060
 
 # one-sided: are treated outcomes higher?
 riposte_test(outcome ~ treated | block, data = d, representations = raw,
@@ -457,7 +457,7 @@ riposte_test(outcome ~ treated | block, data = d, representations = raw,
 #>   outcomes: each outcome read as the decimal R prints at 15 significant digits
 #>   combination: max
 #>   alternative: greater (treated-score sums above their re-randomization mean)
-#>   statistic = 2.6191,  p-value = 0.0040
+#>   statistic = 2.5911,  p-value = 0.0020
 
 # the screen, which chooses between the quadratic and the Cauchy combination
 riposte_test(outcome ~ treated | block, data = d, statistic = "screen",
@@ -465,9 +465,9 @@ riposte_test(outcome ~ treated | block, data = d, statistic = "screen",
 #> riposte test of the sharp null of no effect
 #>   40 units in 4 blocks; 499 re-randomizations
 #>   outcomes: each outcome read as the decimal R prints at 15 significant digits
-#>   screen (shrink, lambda = 0.008); condition number 130.6
+#>   screen (shrink, lambda = 0.013); condition number 182.4
 #>   combination: quadratic
-#>   statistic = 7.8875,  p-value = 0.2280
+#>   statistic = 12.5086,  p-value = 0.0100
 
 # matched pairs: Rosenbaum's (2012) tests. A pair is a block of two units with
 # one treated. gamma = 1 tests the sharp null by random sign flips (one-sided)

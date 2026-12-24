@@ -412,7 +412,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: minp</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   min-p over 7 p-values (mid-p values; quadratic combination included)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0070,  p-value = 0.0420</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0020,  p-value = 0.0100</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Optional C++ draws for the same design.</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"fastRI"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
@@ -427,7 +427,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-out co"><span class="r-pr">#&gt;</span>   assignment sampler: fastRI (cpp_smaller)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: max</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 2.6191,  p-value = 0.0240</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 2.9245,  p-value = 0.0060</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the same min-p with randomization p-values inside, for which the min-p's</span></span></span>
 <span class="r-in"><span><span class="co"># p-value is at most 7 times the smallest of the seven</span></span></span>
@@ -438,7 +438,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: minp</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   min-p over 7 p-values (randomization p-values; quadratic combination included)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0080,  p-value = 0.0420</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0040,  p-value = 0.0180</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># one representation, the raw outcome: every statistic then gives the same</span></span></span>
 <span class="r-in"><span><span class="co"># permutation test, with the p-value of the difference in means within blocks</span></span></span>
@@ -450,7 +450,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: minp</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   min-p over 2 p-values (mid-p values; quadratic combination included)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0070,  p-value = 0.0080</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0050,  p-value = 0.0060</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># one-sided: are treated outcomes higher?</span></span></span>
 <span class="r-in"><span><span class="fu">riposte_test</span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">|</span> <span class="va">block</span>, data <span class="op">=</span> <span class="va">d</span>, representations <span class="op">=</span> <span class="va">raw</span>,</span></span>
@@ -461,7 +461,7 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: max</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   alternative: greater (treated-score sums above their re-randomization mean)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 2.6191,  p-value = 0.0040</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 2.5911,  p-value = 0.0020</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the screen, which chooses between the quadratic and the Cauchy combination</span></span></span>
 <span class="r-in"><span><span class="fu">riposte_test</span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">|</span> <span class="va">block</span>, data <span class="op">=</span> <span class="va">d</span>, statistic <span class="op">=</span> <span class="st">"screen"</span>,</span></span>
@@ -469,9 +469,9 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-out co"><span class="r-pr">#&gt;</span> riposte test of the sharp null of no effect</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   40 units in 4 blocks; 499 re-randomizations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   screen (shrink, lambda = 0.008); condition number 130.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   screen (shrink, lambda = 0.013); condition number 182.4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   combination: quadratic</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 7.8875,  p-value = 0.2280</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 12.5086,  p-value = 0.0100</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># matched pairs: Rosenbaum's (2012) tests. A pair is a block of two units with</span></span></span>
 <span class="r-in"><span><span class="co"># one treated. gamma = 1 tests the sharp null by random sign flips (one-sided)</span></span></span>
