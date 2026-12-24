@@ -139,7 +139,7 @@ riposte_cosine_resolve <- function(plan, bounds, blocks, packed) {
 
 ## Retain only one bit per assignment indicator, with padding at the end
 ## of each column. A tie can involve columns in different batches.
-riposte_cosine_collector <- function(centered, z, block) {
+riposte_cosine_collector <- function(centered, z, block, order_only = FALSE) {
   blocks <- lapply(unname(split(seq_along(z), block)), function(ix) {
     n <- length(ix)
     m <- sum(z[ix])
@@ -152,15 +152,23 @@ riposte_cosine_collector <- function(centered, z, block) {
   })
   blocks <- Filter(Negate(is.null), blocks)
   plan <- riposte_cosine_prepare(blocks, 96)
+  scores <- if (order_only) { riposte_cosine_scaled(plan, blocks) }
   batches <- list()
   bits <- list()
   padding <- (-length(z)) %% 8
   function(G = NULL) {
     if (is.null(G)) {
+      if (!is.null(scores)) {
+        return(riposte_cosine_order(plan, blocks, batches, bits))
+      }
       return(riposte_cosine_resolve(plan, batches, blocks, do.call(cbind, bits)))
     }
     i <- length(batches) + 1L
-    batches[[i]] <<- riposte_cosine_bounds(plan, G)
+    batches[[i]] <<- if (is.null(scores)) {
+      riposte_cosine_bounds(plan, G)
+    } else {
+      riposte_cosine_approx(scores, blocks, G)
+    }
     if (padding > 0) { G <- rbind(G, matrix(0, padding, ncol(G))) }
     bits[[i]] <<- matrix(packBits(as.raw(G)), ncol = ncol(G))
     invisible(NULL)

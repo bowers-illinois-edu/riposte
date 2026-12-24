@@ -82,21 +82,23 @@ riposte_exact_sums <- function(s, draws) {
 #' bits to resolve possible ties across batches.
 #'
 #' @param scores list of exact centred scores, summed over the design.
+#' @param cosine_order use only the order and ties of block cosine totals.
 #' @param block_scores list of exact centred scores, summed within each block.
 #' @param z observed 0/1 treatment vector.
 #' @param block factor of block labels.
 #' @param nresample,draws as in riposte_over_draws().
 #' @return a list with `sums`, one `riposte_exact_sums()` result per score, and
 #'   `block_sums`, one list per block score holding a result per block.
-#'   A built-in block cosine instead holds the resolved total for each draw.
+#'   A built-in block cosine instead holds the resolved total for each draw
+#'   or an integer preserving its order when `cosine_order` is true.
 #' @keywords internal
 #' @noRd
 riposte_exact_design_sums <- function(scores, z, block, nresample, draws = NULL,
-                                      block_scores = NULL) {
+                                      block_scores = NULL, cosine_order = FALSE) {
   whole <- lapply(scores, riposte_exact_pieces)
   cosine <- attr(block_scores, "cosine", exact = TRUE)
   if (!is.null(cosine)) {
-    collect <- riposte_cosine_collector(cosine$centered, z, block)
+    collect <- riposte_cosine_collector(cosine$centered, z, block, cosine_order)
     block_scores <- block_scores[!names(block_scores) %in% cosine$names]
   }
   within <- lapply(block_scores, riposte_exact_pieces)
