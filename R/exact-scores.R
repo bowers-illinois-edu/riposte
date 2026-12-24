@@ -199,3 +199,35 @@ riposte_exact_check_scores <- function(val, n, what) {
 riposte_exact_constant <- function(scores) {
   vapply(scores, function(s) { all(as.logical(s == 0)) }, logical(1))
 }
+
+# The mean of the recorded outcomes in a cluster can fall on the other
+# side of a neighbouring mean when rounded. Rank the fractions themselves.
+riposte_cosine_midranks <- function(v) {
+  den <- riposte_exact_lcm(gmp::denominator(v))
+  counts <- riposte_exact_counts(gmp::numerator(v * den))
+  last <- length(v) - counts$more
+  gmp::as.bigq(2 * last - counts$same + 1, 2)
+}
+
+## the exact scores the re-randomization engine uses; `yq` and `y` are the
+## outcomes as exact fractions and as R stores them
+riposte_minp_block_exact <- function(yq, y, z, block, representations, spec) {
+  funs <- riposte_minp_block_functions(z, block, representations, spec)
+  if (is.null(funs)) { return(NULL) }
+  # Use the same ranks to check constancy and to compare the totals.
+  cosine <- vapply(funs, identical, logical(1), y = riposte_cosine)
+  if (any(cosine)) {
+    funs[cosine] <- list(structure(riposte_rank, exact_scores = riposte_cosine_midranks))
+  }
+  scores <- riposte_exact_scores(yq, y, block, funs)
+  constant <- riposte_exact_constant(scores)
+  riposte_minp_block_dropped(names(scores)[constant])
+  if (all(constant)) { return(NULL) }
+  scores <- scores[!constant]
+  if (any(cosine & !constant)) {
+    labels <- names(funs)[cosine & !constant]
+    centered <- as.numeric(scores[[labels[1L]]])
+    attr(scores, "cosine") <- list(centered = centered, names = labels)
+  }
+  scores
+}

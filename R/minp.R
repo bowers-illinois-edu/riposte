@@ -184,18 +184,6 @@ riposte_minp_block_scores <- function(y, z, block, representations, spec) {
   sm$scores
 }
 
-## the exact scores the re-randomization engine uses; `yq` and `y` are the
-## outcomes as exact fractions and as R stores them
-riposte_minp_block_exact <- function(yq, y, z, block, representations, spec) {
-  funs <- riposte_minp_block_functions(z, block, representations, spec)
-  if (is.null(funs)) { return(NULL) }
-  scores <- riposte_exact_scores(yq, y, block, funs)
-  constant <- riposte_exact_constant(scores)
-  riposte_minp_block_dropped(names(scores)[constant])
-  if (all(constant)) { return(NULL) }
-  scores[!constant]
-}
-
 ## The min-p from the logarithms of its K p-values, one row per assignment, the
 ## observed one first
 riposte_minp_smallest <- function(logP, pvalue, quadratic, df) {
@@ -292,7 +280,10 @@ riposte_minp_from_sums <- function(sums, Sigma, alternative, pvalue, quadratic,
     logP <- cbind(logP, quadratic = upper(q, df))
   }
   for (nm in names(block_scores)) {
-    bs <- riposte_exact_block_stat(block_sums[[nm]], block_scores[[nm]], block, z)
+    bs <- block_sums[[nm]]
+    if (!inherits(bs, "riposte_cosine_total")) {
+      bs <- riposte_exact_block_stat(bs, block_scores[[nm]], block, z)
+    }
     logP <- cbind(logP, upper(bs, bs$df))
     colnames(logP)[ncol(logP)] <- paste0("block_", nm)
   }
