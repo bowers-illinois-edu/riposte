@@ -78,7 +78,8 @@ riposte_exact_sums <- function(s, draws) {
 #' Exact treated sums of several scores, over the design and within blocks
 #'
 #' Every sum comes from one pass over the assignments, which are drawn a batch
-#' at a time and not kept (riposte_over_draws()).
+#' at a time (riposte_over_draws()). For block cosines we retain the assignment
+#' bits to resolve possible ties across batches.
 #'
 #' @param scores list of exact centred scores, summed over the design.
 #' @param block_scores list of exact centred scores, summed within each block.
@@ -87,15 +88,22 @@ riposte_exact_sums <- function(s, draws) {
 #' @param nresample,draws as in riposte_over_draws().
 #' @return a list with `sums`, one `riposte_exact_sums()` result per score, and
 #'   `block_sums`, one list per block score holding a result per block.
+#'   A built-in block cosine instead holds the resolved total for each draw.
 #' @keywords internal
 #' @noRd
 riposte_exact_design_sums <- function(scores, z, block, nresample, draws = NULL,
                                       block_scores = NULL) {
   whole <- lapply(scores, riposte_exact_pieces)
+  cosine <- attr(block_scores, "cosine", exact = TRUE)
+  if (!is.null(cosine)) {
+    collect <- riposte_cosine_collector(cosine$centered, z, block)
+    block_scores <- block_scores[!names(block_scores) %in% cosine$names]
+  }
   within <- lapply(block_scores, riposte_exact_pieces)
   blocks <- split(seq_along(z), block)
   all_pieces <- do.call(cbind, unname(lapply(whole, `[[`, "pieces")))
   rows <- riposte_over_draws(z, block, nresample, function(G) {
+    if (!is.null(cosine)) { collect(G) }
     by_block <- lapply(within, function(p) {
       do.call(cbind, lapply(unname(blocks), function(ix) {
         crossprod(G[ix, , drop = FALSE], p$pieces[ix, , drop = FALSE])
@@ -114,6 +122,10 @@ riposte_exact_design_sums <- function(scores, z, block, nresample, draws = NULL,
   }
   sums <- lapply(whole, take)
   block_sums <- lapply(within, function(p) { lapply(blocks, function(ix) { take(p) }) })
+  if (!is.null(cosine)) {
+    total <- structure(collect(), class = "riposte_cosine_total")
+    block_sums[cosine$names] <- list(total)
+  }
   list(sums = sums, block_sums = block_sums)
 }
 

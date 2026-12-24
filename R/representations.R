@@ -133,18 +133,51 @@ riposte_tanh <- function(y) {
 #' Cosine of the within-block rank
 #'
 #' Each unit gets \eqn{\cos(\pi r / (n_b + 1))}, where \eqn{r} is the rank of
-#' its outcome among the \eqn{n_b} outcomes of its block (ties at their average
-#' rank). The score runs from near 1 at the lowest outcome to near -1 at the
-#' highest. It is the score of the paper's cosine statistic (Bowers and Burton,
-#' Section 4.7), which riposte computes as a block statistic through
-#' `riposte_minp_control(block = list(cosine = riposte_cosine))`. Within a block
-#' of fifty units it correlates with the rank at -0.99, so as one of the
-#' representations added over blocks it nearly repeats the rank.
+#' its outcome among the \eqn{n_b} outcomes of its block. Tied outcomes
+#' receive their average rank. In a block of 50 distinct outcomes, the
+#' correlation between these scores and the ranks is about -0.99.
+#'
+#' @details
+#' Bowers and Burton (Section 4.7) use this score to detect effects that
+#' raise outcomes in some blocks and lower them in others. Within each
+#' block, riposte centers the sum of the treated units' scores at its
+#' randomization mean and divides by its randomization standard deviation.
+#' It squares the result before adding across blocks, so opposite signs
+#' cannot cancel. It omits blocks with zero variance.
+#'
+#' The default min-p test omits cosine. To include it, pass
+#' `block = list(cosine = riposte_cosine)` to [riposte_minp_control()].
+#' In a two-sided permutation test without covariate adjustment,
+#' [riposte_test()] uses the ranks to compare the totals across assignments
+#' exactly. With `clusters` and the default `cluster_agg = mean`, riposte
+#' ranks the exact means of the recorded outcomes within each block.
+#'
+#' For the cosine component, `pvalue = "randomization"` counts ties in
+#' full and `pvalue = "midp"` (the default) counts half of each tie.
+#' With `pvalue = "asymptotic"`, riposte uses a chi-square approximation.
+#' The combined permutation p-value counts ties in the minimum in full
+#' under all three rules.
 #'
 #' @inheritParams riposte_mean_dist
-#' @return numeric vector the same length as `y`.
+#' @return A numeric vector of cosine scores in the order of `y`. R rounds
+#'   these scores, so comparing sums computed from this vector can split ties.
 #' @examples
 #' riposte_cosine(c(3.2, -1, 0.5, 7))
+#'
+#' # Treat one person in each block of three. The lowest and highest
+#' # ranks give opposite scores, so either gives the same squared value.
+#' d <- data.frame(y = c(3.1, 3.2, 3.3, 2.1, 2.2, 2.3),
+#'                 z = c(0, 0, 1, 0, 0, 1), site = rep(1:2, each = 3))
+#' fit <- riposte_test(
+#'   y ~ z | site, data = d, nresample = 199, seed = 17,
+#'   minp = riposte_minp_control(pvalue = "randomization",
+#'                              block = list(cosine = riposte_cosine))
+#' )
+#' # Two choices in each block give the maximum, so 2 * 2 = 4 of the
+#' # 3 * 3 = 9 possible assignments tie. With 199 random draws plus the
+#' # observation, the cosine p-value can differ from 4/9.
+#' fit$component_p[["block_cosine"]]
+#' fit$p.value  # Combined min-p test
 #' @export
 riposte_cosine <- function(y) {
   cos(pi * rank(y, ties.method = "average") / (length(y) + 1))
