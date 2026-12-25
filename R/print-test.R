@@ -30,12 +30,20 @@ print.riposte_test <- function(x, ...) {
                   as.integer(x$adaptive$kB), as.integer(x$adaptive$kT)))
     return(invisible(x))
   }
-  if (isTRUE(x$engine == "asymptotic")) {
-    if (isTRUE(x$clustered))
-      cat(sprintf("  %d units in %d clusters in %d blocks\n",
-                  x$n_units, x$n_clusters, x$nblocks))
-    else
-      cat(sprintf("  %d units in %d blocks\n", x$n, x$nblocks))
+  enumerated <- isTRUE(x$engine == "enumerate")
+  if (enumerated || isTRUE(x$engine == "asymptotic")) {
+    blocks <- ngettext(x$nblocks, "block", "blocks")
+    if (isTRUE(x$clustered)) {
+      cat(sprintf("  %d units in %d clusters in %d %s\n",
+                  x$n_units, x$n_clusters, x$nblocks, blocks))
+    } else {
+      cat(sprintf("  %d units in %d %s\n", x$n, x$nblocks, blocks))
+    }
+  }
+  if (enumerated) {
+    unit <- if (isTRUE(x$clustered)) { "cluster " } else { "" }
+    cat(sprintf("  Exact enumeration of all %d %sassignments\n", x$n_assignments, unit))
+  } else if (isTRUE(x$engine == "asymptotic")) {
     reference <- switch(x$combination,
       quadratic = sprintf("chi-square, df = %d", x$df),
       max = "multivariate normal",
@@ -84,11 +92,14 @@ print.riposte_test <- function(x, ...) {
     cat(sprintf("  covariance-adjusted (%s)\n",
                 if (isTRUE(x$refit)) "refit per permutation, exact"
                 else "fit once, fixed residuals -- not exact if the learner overfits"))
-  if (isTRUE(x$engine == "asymptotic"))
+  if (enumerated) {
+    cat(sprintf("  statistic = %.6g,  p-value = %.6g\n", x$statistic, x$p.value))
+  } else if (isTRUE(x$engine == "asymptotic")) {
     cat(sprintf("  statistic = %.4f,  approximate p-value = %.6g\n",
                 x$statistic, x$p.value))
-  else
+  } else {
     cat(sprintf("  statistic = %.4f,  p-value = %.4f\n", x$statistic, x$p.value))
+  }
   if (isTRUE(x$engine == "saddlepoint"))
     cat(sprintf("  (saddlepoint %s p-value; approximate, no re-randomization)\n",
                 combo))

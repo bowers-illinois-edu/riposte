@@ -33,11 +33,10 @@
 #'   keeps the smallest. Its p-value is the share of assignments whose smallest
 #'   p-value is at most the observed one. `minp` sets how the p-values are
 #'   computed and whether the quadratic combination is one of them; see
-#'   [riposte_minp_control()]. With the default mid-p values, each p-value's
-#'   most extreme re-randomization ties for the smallest value, so the min-p
-#'   p-value cannot fall below about the number of p-values divided by
-#'   `nresample + 1`: 0.0035 for seven with 1999 re-randomizations, but 0.14
-#'   with 49. The hybrid is the Cauchy combination of each representation's own
+#'   [riposte_minp_control()]. With the default mid-p values, several
+#'   assignments can tie for the smallest minimum. With few random draws
+#'   this can limit how small the combined p-value can be.
+#'   The hybrid is the Cauchy combination of each representation's own
 #'   p-value and the quadratic's p-value, all with equal weight. With a
 #'   one-sided `alternative`, only `"minp"` (the default then, without the
 #'   quadratic combination), `"max"`, and `"cauchy"` are available. Under
@@ -62,9 +61,9 @@
 #' @param nresample number of re-randomizations for the Monte-Carlo combinations.
 #'   With `engine = "asymptotic"` it is the number of draws from the joint
 #'   normal approximation for the min-p, and other statistics ignore it.
-#'   riposte draws re-randomizations a batch at a
-#'   time and keeps only each one's statistics, so memory does not grow with
-#'   `nresample`. A batch holds at most `getOption("riposte.batch_entries")`
+#'   Omit this argument with `engine = "enumerate"`.
+#'   For Monte Carlo tests riposte stores statistics for every draw.
+#'   A batch holds at most `getOption("riposte.batch_entries")`
 #'   entries of the units-by-assignments matrix (1e7 by default, about 80 MB);
 #'   the batch size changes memory use and nothing else.
 #' @param screen a [riposte_screen_control()] list, used when
@@ -88,8 +87,15 @@
 #'   cluster when `clusters` is given; the cluster mean by default.
 #' @param seed optional integer seed (L'Ecuyer-CMRG) for reproducibility.
 #'   With `engine = "asymptotic"` only the min-p uses random draws.
-#' @param engine `"permute"` (default) refers every combination to brute-force
-#'   re-randomization (exact). `"asymptotic"` uses a chi-square reference for
+#'   With `engine = "enumerate"` leave `seed = NULL`.
+#' @param engine With `"permute"` (default), riposte draws random assignments.
+#'   With `"enumerate"`, riposte uses fastRI 0.2.2 or later to list all
+#'   assignments. We assume that researchers choose the observed number of
+#'   treated units or clusters uniformly at random within each block,
+#'   independently across blocks. For complete randomization we use one block.
+#'   Enumeration supports all six unadjusted combinations. Omit `adjust`,
+#'   `gamma` and `statistic = "adaptive"` with this engine.
+#'   `"asymptotic"` uses a chi-square reference for
 #'   `statistic = "quadratic"`, with degrees of freedom equal to the numerical
 #'   rank of the permutation covariance (the
 #'   `"permute"` engine instead counts the representations that enter the
@@ -183,9 +189,21 @@
 #'   preserve the treated count in each block and draw whole clusters
 #'   when you specify `clusters`. Record the sampler and seed together.
 #'   The same seed can give different assignments across samplers.
+#'   Omit `sampler` with `engine = "enumerate"`.
+#' @param batch_size Optional positive whole number of assignments per batch
+#'   for `engine = "enumerate"` only. By default riposte uses up to 1,024
+#'   assignments per batch and targets at most one million treatment labels.
+#'   For cluster randomization each cluster contributes one label per assignment.
+#'   A smaller batch reduces memory for the assignment matrix. Riposte still
+#'   stores sums for every assignment.
 #' @param ... reserved.
 #' @return an object with the observed statistic, the p-value, the
 #'   combination used, the condition number, and (for `"screen"`) the choice made.
+#'   With `engine = "enumerate"`, riposte returns `enumerated = TRUE`,
+#'   the total `n_assignments` and `nresample = 0L`. The combined p-value
+#'   uses every assignment once, including the observation and all ties.
+#'   Even with normal or chi-square component p-values, riposte compares
+#'   the observed minimum with the minima over all assignments.
 #'   With `engine = "permute"`, the p-value is the share of the
 #'   `nresample` re-randomizations at least as extreme as observed, with the
 #'   observed assignment included. That observed-inclusion convention makes the
@@ -199,14 +217,18 @@
 #'   except for the min-p.
 #'   Cauchy results from this engine also include `component_p`, the individual
 #'   chi-square p-values, and hybrid results add the quadratic's. With
-#'   `engine = "permute"`, hybrid results include `component_p`, the seven
+#'   `engine = "permute"` or `"enumerate"`, hybrid results include `component_p`, the seven
 #'   observed mid-p values, and min-p results include `component_p`, the observed
 #'   p-values it combined, and `minp`, the rule and whether the quadratic
 #'   combination was included. When fastRI draws the assignments, the
 #'   result includes `sampler = "fastRI"`.
 #'
 #' @details
-#' With `engine = "permute"`, riposte considers the representations in
+#' Enumeration stops if the design exceeds 100,000 assignments or 50 million
+#' treatment labels in total. For larger designs use `engine = "permute"`.
+#' If only the assignment matrix exceeds 64 MiB, reduce `batch_size`.
+#'
+#' With `engine = "permute"` or `"enumerate"`, riposte considers the representations in
 #' the order listed for the quadratic combination. It keeps a treated sum
 #' if the sums already kept leave more than `2^-26` of its variance
 #' unexplained. With nearly redundant scores, changing their order can
@@ -268,13 +290,19 @@
 #' # the quadratic combination's
 #' riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1)
 #'
-#' # Optional C++ draws for the same design.
+#' # Optional C++ draws and exact enumeration for a smaller experiment.
 #' if (requireNamespace("fastRI", quietly = TRUE) &&
 #'     packageVersion("fastRI") >= "0.2.2") {
 #'   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
 #'                seed = 1, sampler = "fastRI")
 #'   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
 #'                seed = 1, sampler = "fastRI", statistic = "max")
+#'
+#'   # Treat one of three people in each block. All 3 * 3 = 9 assignments
+#'   # fit in one default batch. With batch_size = 4L we use 4, 4 and 1.
+#'   small <- data.frame(y = c(3.1, 3.2, 3.3, 2.1, 2.2, 2.3),
+#'                       z = rep(c(0, 0, 1), 2), b = rep(1:2, each = 3))
+#'   riposte_test(y ~ z | b, small, engine = "enumerate", batch_size = 4L)
 #' }
 #'
 #' # the same min-p with randomization p-values inside, for which the min-p's
@@ -334,10 +362,11 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
                         minp = riposte_minp_control(),
                         adjust = NULL, learner = NULL, adjust_refit = TRUE,
                         cluster_agg = mean, seed = NULL,
-                        engine = c("permute", "saddlepoint", "asymptotic"),
+                        engine = c("permute", "saddlepoint", "asymptotic", "enumerate"),
                         alternative = c("two.sided", "greater", "less"),
                         cauchy_truncation = 0.9, cauchy_cap = NULL, decimals = NULL, ...,
-                        gamma = NULL, alpha = 0.05, sampler = "riposte") {
+                        gamma = NULL, alpha = 0.05, sampler = "riposte",
+                        batch_size = NULL) {
   statistic_given <- !missing(statistic)
   alternative_given <- !missing(alternative)
   ## require the full name: "max" and "minp" share a first letter, so partial
@@ -350,7 +379,15 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
   statistic <- match.arg(statistic)
   engine <- match.arg(engine)
   alternative <- match.arg(alternative)
-  riposte_check_sampler(sampler, engine, statistic, adjust, gamma)
+  if (engine == "enumerate") {
+    riposte_check_enumeration(!missing(nresample), !missing(sampler), seed, adjust,
+                              gamma, statistic)
+  } else {
+    if (!is.null(batch_size)) {
+      stop('batch_size requires engine = "enumerate".', call. = FALSE)
+    }
+    riposte_check_sampler(sampler, engine, statistic, adjust, gamma)
+  }
   # Rosenbaum (2012) matched-pair tests: a sensitivity analysis (`gamma`) or the
   # exact adaptive test. One-sided, matched pairs only; see riposte_pair_reps()
   if (!is.null(gamma) || statistic == "adaptive") {
@@ -392,21 +429,23 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
 
   ## The quadratic squares every departure from the null mean, and the screen and
   ## the hybrid use it, so none of the three has a one-sided form. A one-sided
-  ## min-p leaves the quadratic out. Away from the permutation engine only the
-  ## Cauchy has a one-sided version.
+  ## min-p leaves the quadratic out. Only Cauchy supports one-sided
+  ## alternatives with the saddlepoint approximation.
   if (alternative != "two.sided") {
-    one_sided_here <- if (engine == "asymptotic") c("cauchy", "max", "minp") else "cauchy"
-    if (engine != "permute" && !statistic %in% one_sided_here)
+    one_sided_here <- if (engine == "saddlepoint") {
+      "cauchy"
+    } else {
+      c("cauchy", "max", "minp")
+    }
+    if (!statistic %in% one_sided_here) {
       stop("with engine = \"", engine, "\", a one-sided test needs statistic = ",
            paste0("\"", one_sided_here, "\"", collapse = " or "), ".",
-           if (engine == "saddlepoint")
-             " The min-p and the max need engine = \"permute\" or \"asymptotic\".",
+           if (engine == "saddlepoint") {
+             ' The min-p and the max need engine = "permute", "enumerate" or "asymptotic".'
+           },
            " The quadratic, the screen, and the hybrid have no one-sided form.",
            call. = FALSE)
-    if (statistic %in% c("quadratic", "screen", "hybrid"))
-      stop("a one-sided alternative needs statistic = \"minp\", \"max\", or ",
-           "\"cauchy\"; the quadratic, the screen, and the hybrid have no ",
-           "one-sided form.", call. = FALSE)
+    }
   }
   ## the min-p includes the quadratic combination for a two-sided test unless the
   ## user says otherwise, and cannot include it for a one-sided test
@@ -427,7 +466,9 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
            paste(names(representations), collapse = ", "), "). Name a representation, ",
            "or give a named list of score functions.", call. = FALSE)
   }
-  if (engine == "asymptotic") {
+  if (engine == "enumerate") {
+    nresample <- 0L
+  } else if (engine == "asymptotic") {
     if (!statistic %in% c("minp", "quadratic", "cauchy", "hybrid", "max"))
       stop("engine = \"asymptotic\" has no version of the screen. Use statistic = ",
            "\"minp\" (the default), \"quadratic\", \"cauchy\", \"hybrid\", or \"max\", ",
@@ -494,13 +535,17 @@ riposte_test <- function(formula, data, blocks = NULL, clusters = NULL,
                                          batch_size = nresample, sampler = "cpp_smaller")
   }
 
-  out <- if (is.null(adjust))
+  out <- if (engine == "enumerate") {
+    riposte_test_enumerated(des, representations, statistic, screen, alternative,
+                            minp$pvalue, minp_quadratic, minp$block, batch_size)
+  } else if (is.null(adjust)) {
     riposte_test_unadjusted(des, representations, draws, statistic, screen, engine,
                             alternative, cauchy_truncation, minp$pvalue, minp_quadratic,
                             minp$block, cauchy_cap, nresample)
-  else
+  } else {
     riposte_test_adjusted(des, X, representations, draws, statistic, screen, spec,
                           alternative, minp$pvalue, minp_quadratic, nresample)
+  }
 
   if (sampler == "fastRI") { out$sampler <- sampler }
   structure(c(out, list(

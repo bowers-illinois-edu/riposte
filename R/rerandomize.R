@@ -74,6 +74,9 @@ riposte_draw_generator <- function(z, block) {
 ## matrix includes the observation. A generator supplies random columns only.
 riposte_over_draws <- function(z, block, nresample, fun, draws = NULL,
                                entries = getOption("riposte.batch_entries", 1e7)) {
+  if (inherits(draws, "riposte_enumeration")) {
+    return(riposte_over_enumeration(z, draws, fun))
+  }
   if (!is.null(draws) && !is.function(draws)) { return(as.matrix(fun(draws))) }
   z <- as.numeric(z)
   per <- max(1L, floor(entries / length(z)))
