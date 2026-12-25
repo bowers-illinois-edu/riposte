@@ -74,6 +74,7 @@ riposte_cosine_prepare <- function(blocks, bits) {
     margin <- 2 * error * (2 * scale + error) * n * n
     if (H <= margin) { return(NULL) }
     list(ix = b$ix, n = n, offset = m * total, radius = 2 * error * n * m,
+         center = n * x - total, error = 2 * error * n,
          pieces = riposte_exact_split(x), lo = (H - margin) * m * (n - m),
          hi = (H + margin) * m * (n - m))
   })

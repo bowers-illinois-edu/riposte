@@ -248,7 +248,10 @@ riposte_minp <- function(scores, z, block, draws = NULL,
   if (is.null(Sigma)) { Sigma <- riposte_exact_cov(scores, block, z) }
   ## the treated sums of every score, over the design and within blocks, from the
   ## same assignments in one pass
-  all_sums <- riposte_exact_design_sums(scores, z, block, nresample, draws, block_scores)
+  all_sums <- riposte_exact_design_sums(
+    scores, z, block, nresample, draws, block_scores,
+    cosine_order = pvalue %in% c("randomization", "midp")
+  )
 
   riposte_minp_from_sums(all_sums$sums, Sigma, alternative, pvalue, quadratic,
                          all_sums$block_sums, block_scores, block, z)
