@@ -2,11 +2,16 @@
 
 ## riposte (development version)
 
+- Permutation min-p tests with the optional `riposte_cosine` block
+  statistic can now run faster with randomization or mid-p component
+  p-values. When rounding could change the order of the cosine totals or
+  hide a tie, riposte recomputes the affected totals at high precision.
+  The default min-p test omits cosine.
+
 - When you add `riposte_cosine` as a block statistic to a permutation
   min-p test, riposte now preserves ties in the total across blocks.
   Rounding the cosine scores could split a tie and change both the
-  cosine p-value and the combined p-value. The default min-p test omits
-  cosine.
+  cosine p-value and the combined p-value.
 
 - With covariate adjustment, riposte now centers the treated sums
   exactly as stored after each refit. Rounding the pooled mean could
