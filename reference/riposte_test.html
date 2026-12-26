@@ -56,7 +56,7 @@
 <span>  adjust_refit <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cluster_agg <span class="op">=</span> <span class="va">mean</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"permute"</span>, <span class="st">"saddlepoint"</span>, <span class="st">"asymptotic"</span><span class="op">)</span>,</span>
+<span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"permute"</span>, <span class="st">"saddlepoint"</span>, <span class="st">"asymptotic"</span>, <span class="st">"enumerate"</span><span class="op">)</span>,</span>
 <span>  alternative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"two.sided"</span>, <span class="st">"greater"</span>, <span class="st">"less"</span><span class="op">)</span>,</span>
 <span>  cauchy_truncation <span class="op">=</span> <span class="fl">0.9</span>,</span>
 <span>  cauchy_cap <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -64,7 +64,8 @@
 <span>  <span class="va">...</span>,</span>
 <span>  gamma <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  sampler <span class="op">=</span> <span class="st">"riposte"</span></span>
+<span>  sampler <span class="op">=</span> <span class="st">"riposte"</span>,</span>
+<span>  batch_size <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -106,11 +107,10 @@ combination's (seven p-values for the default six representations), and
 keeps the smallest. Its p-value is the share of assignments whose smallest
 p-value is at most the observed one. <code>minp</code> sets how the p-values are
 computed and whether the quadratic combination is one of them; see
-<code><a href="riposte_minp_control.html">riposte_minp_control()</a></code>. With the default mid-p values, each p-value's
-most extreme re-randomization ties for the smallest value, so the min-p
-p-value cannot fall below about the number of p-values divided by
-<code>nresample + 1</code>: 0.0035 for seven with 1999 re-randomizations, but 0.14
-with 49. The hybrid is the Cauchy combination of each representation's own
+<code><a href="riposte_minp_control.html">riposte_minp_control()</a></code>. With the default mid-p values, several
+assignments can tie for the smallest minimum. With few random draws
+this can limit how small the combined p-value can be.
+The hybrid is the Cauchy combination of each representation's own
 p-value and the quadratic's p-value, all with equal weight. With a
 one-sided <code>alternative</code>, only <code>"minp"</code> (the default then, without the
 quadratic combination), <code>"max"</code>, and <code>"cauchy"</code> are available. Under
@@ -128,9 +128,9 @@ set.</p></dd>
 <dd><p>number of re-randomizations for the Monte-Carlo combinations.
 With <code>engine = "asymptotic"</code> it is the number of draws from the joint
 normal approximation for the min-p, and other statistics ignore it.
-riposte draws re-randomizations a batch at a
-time and keeps only each one's statistics, so memory does not grow with
-<code>nresample</code>. A batch holds at most <code>getOption("riposte.batch_entries")</code>
+Omit this argument with <code>engine = "enumerate"</code>.
+For Monte Carlo tests riposte stores statistics for every draw.
+A batch holds at most <code>getOption("riposte.batch_entries")</code>
 entries of the units-by-assignments matrix (1e7 by default, about 80 MB);
 the batch size changes memory use and nothing else.</p></dd>
 
@@ -174,12 +174,19 @@ cluster when <code>clusters</code> is given; the cluster mean by default.</p></d
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>optional integer seed (L'Ecuyer-CMRG) for reproducibility.
-With <code>engine = "asymptotic"</code> only the min-p uses random draws.</p></dd>
+With <code>engine = "asymptotic"</code> only the min-p uses random draws.
+With <code>engine = "enumerate"</code> leave <code>seed = NULL</code>.</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
-<dd><p><code>"permute"</code> (default) refers every combination to brute-force
-re-randomization (exact). <code>"asymptotic"</code> uses a chi-square reference for
+<dd><p>With <code>"permute"</code> (default), riposte draws random assignments.
+With <code>"enumerate"</code>, riposte uses fastRI 0.2.2 or later to list all
+assignments. We assume that researchers choose the observed number of
+treated units or clusters uniformly at random within each block,
+independently across blocks. For complete randomization we use one block.
+Enumeration supports all six unadjusted combinations. Omit <code>adjust</code>,
+<code>gamma</code> and <code>statistic = "adaptive"</code> with this engine.
+<code>"asymptotic"</code> uses a chi-square reference for
 <code>statistic = "quadratic"</code>, with degrees of freedom equal to the numerical
 rank of the permutation covariance (the
 <code>"permute"</code> engine instead counts the representations that enter the
@@ -310,13 +317,28 @@ This option supports <code>"minp"</code>, <code>"max"</code>, <code>"quadratic"<
 <code>"hybrid"</code> and <code>"screen"</code>. Both samplers
 preserve the treated count in each block and draw whole clusters
 when you specify <code>clusters</code>. Record the sampler and seed together.
-The same seed can give different assignments across samplers.</p></dd>
+The same seed can give different assignments across samplers.
+Omit <code>sampler</code> with <code>engine = "enumerate"</code>.</p></dd>
+
+
+<dt id="arg-batch-size">batch_size<a class="anchor" aria-label="anchor" href="#arg-batch-size"></a></dt>
+<dd><p>Optional positive whole number of assignments per batch
+for <code>engine = "enumerate"</code> only. By default riposte uses up to 1,024
+assignments per batch and targets at most one million treatment labels.
+For cluster randomization each cluster contributes one label per assignment.
+A smaller batch reduces memory for the assignment matrix. Riposte still
+stores sums for every assignment.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>an object with the observed statistic, the p-value, the
 combination used, the condition number, and (for <code>"screen"</code>) the choice made.
+With <code>engine = "enumerate"</code>, riposte returns <code>enumerated = TRUE</code>,
+the total <code>n_assignments</code> and <code>nresample = 0L</code>. The combined p-value
+uses every assignment once, including the observation and all ties.
+Even with normal or chi-square component p-values, riposte compares
+the observed minimum with the minima over all assignments.
 With <code>engine = "permute"</code>, the p-value is the share of the
 <code>nresample</code> re-randomizations at least as extreme as observed, with the
 observed assignment included. That observed-inclusion convention makes the
@@ -330,7 +352,7 @@ the stated approximation, not a permutation count, and <code>nresample</code> is
 except for the min-p.
 Cauchy results from this engine also include <code>component_p</code>, the individual
 chi-square p-values, and hybrid results add the quadratic's. With
-<code>engine = "permute"</code>, hybrid results include <code>component_p</code>, the seven
+<code>engine = "permute"</code> or <code>"enumerate"</code>, hybrid results include <code>component_p</code>, the seven
 observed mid-p values, and min-p results include <code>component_p</code>, the observed
 p-values it combined, and <code>minp</code>, the rule and whether the quadratic
 combination was included. When fastRI draws the assignments, the
@@ -338,7 +360,10 @@ result includes <code>sampler = "fastRI"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>With <code>engine = "permute"</code>, riposte considers the representations in
+    <p>Enumeration stops if the design exceeds 100,000 assignments or 50 million
+treatment labels in total. For larger designs use <code>engine = "permute"</code>.
+If only the assignment matrix exceeds 64 MiB, reduce <code>batch_size</code>.</p>
+<p>With <code>engine = "permute"</code> or <code>"enumerate"</code>, riposte considers the representations in
 the order listed for the quadratic combination. It keeps a treated sum
 if the sums already kept leave more than <code>2^-26</code> of its variance
 unexplained. With nearly redundant scores, changing their order can
@@ -414,20 +439,27 @@ Statistics</em>, 6(1), 83-105. <a href="https://doi.org/10.1214/11-AOAS508" clas
 <span class="r-out co"><span class="r-pr">#&gt;</span>   min-p over 7 p-values (mid-p values; quadratic combination included)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.0020,  p-value = 0.0100</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Optional C++ draws for the same design.</span></span></span>
+<span class="r-in"><span><span class="co"># Optional C++ draws and exact enumeration for a smaller experiment.</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"fastRI"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"fastRI"</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="st">"0.2.2"</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu">riposte_test</span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">|</span> <span class="va">block</span>, data <span class="op">=</span> <span class="va">d</span>, nresample <span class="op">=</span> <span class="fl">499</span>,</span></span>
 <span class="r-in"><span>               seed <span class="op">=</span> <span class="fl">1</span>, sampler <span class="op">=</span> <span class="st">"fastRI"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu">riposte_test</span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">|</span> <span class="va">block</span>, data <span class="op">=</span> <span class="va">d</span>, nresample <span class="op">=</span> <span class="fl">499</span>,</span></span>
 <span class="r-in"><span>               seed <span class="op">=</span> <span class="fl">1</span>, sampler <span class="op">=</span> <span class="st">"fastRI"</span>, statistic <span class="op">=</span> <span class="st">"max"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="co"># Treat one of three people in each block. All 3 * 3 = 9 assignments</span></span></span>
+<span class="r-in"><span>  <span class="co"># fit in one default batch. With batch_size = 4L we use 4, 4 and 1.</span></span></span>
+<span class="r-in"><span>  <span class="va">small</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3.1</span>, <span class="fl">3.2</span>, <span class="fl">3.3</span>, <span class="fl">2.1</span>, <span class="fl">2.2</span>, <span class="fl">2.3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                      z <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, b <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, each <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">riposte_test</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">z</span> <span class="op">|</span> <span class="va">b</span>, <span class="va">small</span>, engine <span class="op">=</span> <span class="st">"enumerate"</span>, batch_size <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> riposte test of the sharp null of no effect</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   40 units in 4 blocks; 499 re-randomizations</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   assignment sampler: fastRI (cpp_smaller)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   6 units in 2 blocks</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Exact enumeration of all 9 assignments</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   outcomes: each outcome read as the decimal R prints at 15 significant digits</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   combination: max</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 2.9245,  p-value = 0.0060</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   combination: minp</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   min-p over 7 p-values (mid-p values; quadratic combination included)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   statistic = 0.111111,  p-value = 0.333333</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the same min-p with randomization p-values inside, for which the min-p's</span></span></span>
 <span class="r-in"><span><span class="co"># p-value is at most 7 times the smallest of the seven</span></span></span>

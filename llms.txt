@@ -19,8 +19,9 @@ riposte is not on CRAN. Install the development version from GitHub:
 remotes::install_github("bowers-illinois-edu/riposte")
 ```
 
-For `sampler = "fastRI"` or `engine = "saddlepoint"`, install fastRI
-0.2.2 or later. The default permutation test works without it.
+For `engine = "enumerate"`, `sampler = "fastRI"` or
+`engine = "saddlepoint"`, install fastRI 0.2.2 or later. The default
+permutation test works without it.
 
 ``` r
 
@@ -33,6 +34,28 @@ permutation tests with `statistic` set to `"minp"`, `"max"`,
 `"quadratic"`, `"cauchy"`, `"hybrid"` or `"screen"`. It excludes
 sensitivity analyses with `gamma`. Changing the sampler can change the
 assignments for a given seed.
+
+## Exact enumeration
+
+Suppose we randomly choose one of three schools in each of two
+districts, independently. We have one outcome per school here.
+
+``` r
+
+library(riposte)
+schools <- data.frame(y = c(3.1, 3.2, 3.3, 2.1, 2.2, 2.3),
+                      z = rep(c(0, 0, 1), 2), district = rep(1:2, each = 3))
+riposte_test(y ~ z | district, schools, engine = "enumerate")
+```
+
+Riposte uses each of the 3 x 3 = 9 assignments once, including the
+observed assignment. With pupil records, add `clusters = "school"` to
+use one mean per school. Omit `nresample`, `sampler` and `seed`.
+
+Start with the default batch size. If the assignment matrix exceeds 64
+MiB, try `batch_size = 256L` or smaller. Riposte still stores sums for
+all assignments. For more than 100,000 assignments or 50 million
+treatment labels in total, use `engine = "permute"` to draw a sample.
 
 ## What it does
 
@@ -123,8 +146,8 @@ fit <- riposte_test(outcome ~ treated | block, data = d, seed = 1,
 fit
 ```
 
-Omit `sampler` to reproduce draws from earlier versions of riposte. When
-you choose fastRI, the printed result identifies `cpp_smaller`. Older
+Omit `sampler` to reproduce draws from earlier versions of riposte. With
+`sampler = "fastRI"`, the printed result identifies `cpp_smaller`. Older
 versions of riposte silently ignored this argument. You can verify the
 choice with `identical(fit$sampler, "fastRI")`.
 

@@ -20,7 +20,7 @@ riposte_test(
   adjust_refit = TRUE,
   cluster_agg = mean,
   seed = NULL,
-  engine = c("permute", "saddlepoint", "asymptotic"),
+  engine = c("permute", "saddlepoint", "asymptotic", "enumerate"),
   alternative = c("two.sided", "greater", "less"),
   cauchy_truncation = 0.9,
   cauchy_cap = NULL,
@@ -28,7 +28,8 @@ riposte_test(
   ...,
   gamma = NULL,
   alpha = 0.05,
-  sampler = "riposte"
+  sampler = "riposte",
+  batch_size = NULL
 )
 ```
 
@@ -73,11 +74,9 @@ riposte_test(
   sets how the p-values are computed and whether the quadratic
   combination is one of them; see
   [`riposte_minp_control()`](https://bowers-illinois-edu.github.io/riposte/reference/riposte_minp_control.md).
-  With the default mid-p values, each p-value's most extreme
-  re-randomization ties for the smallest value, so the min-p p-value
-  cannot fall below about the number of p-values divided by
-  `nresample + 1`: 0.0035 for seven with 1999 re-randomizations, but
-  0.14 with 49. The hybrid is the Cauchy combination of each
+  With the default mid-p values, several assignments can tie for the
+  smallest minimum. With few random draws this can limit how small the
+  combined p-value can be. The hybrid is the Cauchy combination of each
   representation's own p-value and the quadratic's p-value, all with
   equal weight. With a one-sided `alternative`, only `"minp"` (the
   default then, without the quadratic combination), `"max"`, and
@@ -95,9 +94,9 @@ riposte_test(
   number of re-randomizations for the Monte-Carlo combinations. With
   `engine = "asymptotic"` it is the number of draws from the joint
   normal approximation for the min-p, and other statistics ignore it.
-  riposte draws re-randomizations a batch at a time and keeps only each
-  one's statistics, so memory does not grow with `nresample`. A batch
-  holds at most `getOption("riposte.batch_entries")` entries of the
+  Omit this argument with `engine = "enumerate"`. For Monte Carlo tests
+  riposte stores statistics for every draw. A batch holds at most
+  `getOption("riposte.batch_entries")` entries of the
   units-by-assignments matrix (1e7 by default, about 80 MB); the batch
   size changes memory use and nothing else.
 
@@ -149,13 +148,20 @@ riposte_test(
 - seed:
 
   optional integer seed (L'Ecuyer-CMRG) for reproducibility. With
-  `engine = "asymptotic"` only the min-p uses random draws.
+  `engine = "asymptotic"` only the min-p uses random draws. With
+  `engine = "enumerate"` leave `seed = NULL`.
 
 - engine:
 
-  `"permute"` (default) refers every combination to brute-force
-  re-randomization (exact). `"asymptotic"` uses a chi-square reference
-  for `statistic = "quadratic"`, with degrees of freedom equal to the
+  With `"permute"` (default), riposte draws random assignments. With
+  `"enumerate"`, riposte uses fastRI 0.2.2 or later to list all
+  assignments. We assume that researchers choose the observed number of
+  treated units or clusters uniformly at random within each block,
+  independently across blocks. For complete randomization we use one
+  block. Enumeration supports all six unadjusted combinations. Omit
+  `adjust`, `gamma` and `statistic = "adaptive"` with this engine.
+  `"asymptotic"` uses a chi-square reference for
+  `statistic = "quadratic"`, with degrees of freedom equal to the
   numerical rank of the permutation covariance (the `"permute"` engine
   instead counts the representations that enter the quadratic). For
   `statistic = "cauchy"`, it computes each representation's two-sided
@@ -293,37 +299,57 @@ riposte_test(
   `"hybrid"` and `"screen"`. Both samplers preserve the treated count in
   each block and draw whole clusters when you specify `clusters`. Record
   the sampler and seed together. The same seed can give different
-  assignments across samplers.
+  assignments across samplers. Omit `sampler` with
+  `engine = "enumerate"`.
+
+- batch_size:
+
+  Optional positive whole number of assignments per batch for
+  `engine = "enumerate"` only. By default riposte uses up to 1,024
+  assignments per batch and targets at most one million treatment
+  labels. For cluster randomization each cluster contributes one label
+  per assignment. A smaller batch reduces memory for the assignment
+  matrix. Riposte still stores sums for every assignment.
 
 ## Value
 
 an object with the observed statistic, the p-value, the combination
 used, the condition number, and (for `"screen"`) the choice made. With
-`engine = "permute"`, the p-value is the share of the `nresample`
-re-randomizations at least as extreme as observed, with the observed
-assignment included. That observed-inclusion convention makes the test's
-level exactly valid in finite samples for any `nresample` (the p-value
-estimates, rather than equals, the full-enumeration value, so it varies
-with the seed). Without adjustment, riposte computes the moments and the
-screen's condition number from the design and outcomes. With adjustment,
-it pools the observed assignment and all draws for these calculations.
-With `engine = "asymptotic"`, the p-value uses the stated approximation,
-not a permutation count, and `nresample` is zero except for the min-p.
+`engine = "enumerate"`, riposte returns `enumerated = TRUE`, the total
+`n_assignments` and `nresample = 0L`. The combined p-value uses every
+assignment once, including the observation and all ties. Even with
+normal or chi-square component p-values, riposte compares the observed
+minimum with the minima over all assignments. With `engine = "permute"`,
+the p-value is the share of the `nresample` re-randomizations at least
+as extreme as observed, with the observed assignment included. That
+observed-inclusion convention makes the test's level exactly valid in
+finite samples for any `nresample` (the p-value estimates, rather than
+equals, the full-enumeration value, so it varies with the seed). Without
+adjustment, riposte computes the moments and the screen's condition
+number from the design and outcomes. With adjustment, it pools the
+observed assignment and all draws for these calculations. With
+`engine = "asymptotic"`, the p-value uses the stated approximation, not
+a permutation count, and `nresample` is zero except for the min-p.
 Cauchy results from this engine also include `component_p`, the
 individual chi-square p-values, and hybrid results add the quadratic's.
-With `engine = "permute"`, hybrid results include `component_p`, the
-seven observed mid-p values, and min-p results include `component_p`,
-the observed p-values it combined, and `minp`, the rule and whether the
-quadratic combination was included. When fastRI draws the assignments,
-the result includes `sampler = "fastRI"`.
+With `engine = "permute"` or `"enumerate"`, hybrid results include
+`component_p`, the seven observed mid-p values, and min-p results
+include `component_p`, the observed p-values it combined, and `minp`,
+the rule and whether the quadratic combination was included. When fastRI
+draws the assignments, the result includes `sampler = "fastRI"`.
 
 ## Details
 
-With `engine = "permute"`, riposte considers the representations in the
-order listed for the quadratic combination. It keeps a treated sum if
-the sums already kept leave more than `2^-26` of its variance
-unexplained. With nearly redundant scores, changing their order can
-change the statistic, degrees of freedom and p-value.
+Enumeration stops if the design exceeds 100,000 assignments or 50
+million treatment labels in total. For larger designs use
+`engine = "permute"`. If only the assignment matrix exceeds 64 MiB,
+reduce `batch_size`.
+
+With `engine = "permute"` or `"enumerate"`, riposte considers the
+representations in the order listed for the quadratic combination. It
+keeps a treated sum if the sums already kept leave more than `2^-26` of
+its variance unexplained. With nearly redundant scores, changing their
+order can change the statistic, degrees of freedom and p-value.
 
 With adjustment, riposte centers the treated sums R stored after each
 refit. It gives the observed assignment and every draw equal weight,
@@ -410,20 +436,27 @@ riposte_test(outcome ~ treated | block, data = d, nresample = 499, seed = 1)
 #>   min-p over 7 p-values (mid-p values; quadratic combination included)
 #>   statistic = 0.0020,  p-value = 0.0100
 
-# Optional C++ draws for the same design.
+# Optional C++ draws and exact enumeration for a smaller experiment.
 if (requireNamespace("fastRI", quietly = TRUE) &&
     packageVersion("fastRI") >= "0.2.2") {
   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
                seed = 1, sampler = "fastRI")
   riposte_test(outcome ~ treated | block, data = d, nresample = 499,
                seed = 1, sampler = "fastRI", statistic = "max")
+
+  # Treat one of three people in each block. All 3 * 3 = 9 assignments
+  # fit in one default batch. With batch_size = 4L we use 4, 4 and 1.
+  small <- data.frame(y = c(3.1, 3.2, 3.3, 2.1, 2.2, 2.3),
+                      z = rep(c(0, 0, 1), 2), b = rep(1:2, each = 3))
+  riposte_test(y ~ z | b, small, engine = "enumerate", batch_size = 4L)
 }
 #> riposte test of the sharp null of no effect
-#>   40 units in 4 blocks; 499 re-randomizations
-#>   assignment sampler: fastRI (cpp_smaller)
+#>   6 units in 2 blocks
+#>   Exact enumeration of all 9 assignments
 #>   outcomes: each outcome read as the decimal R prints at 15 significant digits
-#>   combination: max
-#>   statistic = 2.9245,  p-value = 0.0060
+#>   combination: minp
+#>   min-p over 7 p-values (mid-p values; quadratic combination included)
+#>   statistic = 0.111111,  p-value = 0.333333
 
 # the same min-p with randomization p-values inside, for which the min-p's
 # p-value is at most 7 times the smallest of the seven
