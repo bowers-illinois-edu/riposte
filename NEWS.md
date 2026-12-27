@@ -1,5 +1,10 @@
 # riposte (development version)
 
+* In unadjusted permutation and enumeration tests, riposte now preserves
+  the order of distinct recorded outcomes and school means when computing
+  ranks and distances. Previously, rounding could create false ties.
+  Reordering rows or renaming clusters could change the p-value.
+
 * With `engine = "enumerate"`, `riposte_test()` now uses fastRI 0.2.2
   or later to evaluate all assignments for unadjusted combined tests.
   For cluster randomization it enumerates assignments of whole clusters.

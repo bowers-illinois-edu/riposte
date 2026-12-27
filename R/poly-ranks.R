@@ -105,6 +105,9 @@ riposte_poly_reps <- function(zeta = c(2, 7, 12, 17, 22), tail = c("upper", "low
       ## takes the fraction itself (exact-scores.R).
       if (zz == round(zz)) {
         attr(f, "exact_scores") <- function(v) { riposte_exact_poly_scores(v, zz, tail) }
+      } else {
+        # R computes the fractional power after we resolve the ranks.
+        attr(f, "riposte_rank_only") <- TRUE
       }
       f
     }),
@@ -114,7 +117,7 @@ riposte_poly_reps <- function(zeta = c(2, 7, 12, 17, 22), tail = c("upper", "low
 ## riposte_poly_scores() as exact fractions, from one block's exact outcomes `v`
 riposte_exact_poly_scores <- function(v, zeta, tail) {
   n1 <- length(v) + 1
-  ranks <- rank(as.numeric(v), ties.method = "average")
+  ranks <- rank(riposte_exact_order_key(v), ties.method = "average")
   ## average ranks are multiples of 1/2, so twice the rank is a whole number
   share <- function(twice) { gmp::as.bigq(gmp::as.bigz(twice)^(zeta - 1), gmp::as.bigz(2 * n1)^(zeta - 1)) }
   if (tail == "upper") { share(2 * ranks) } else { -share(2 * (n1 - ranks)) }

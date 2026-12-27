@@ -52,7 +52,11 @@ riposte_stephenson_reps <- function(r = c(2, 6, 10)) {
   stats::setNames(
     lapply(r, function(rr) {
       force(rr)
-      function(y) riposte_stephenson_scores(y, rr)
+      # Use the ranks of the recorded school means even when R stores
+      # two different means as the same number.
+      f <- function(y) { riposte_stephenson_scores(y, rr) }
+      attr(f, "riposte_rank_only") <- TRUE
+      f
     }),
     paste0("S", r))
 }
