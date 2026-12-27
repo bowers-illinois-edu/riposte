@@ -9,20 +9,24 @@
 ## the user supplies is a function riposte cannot read, so its scores are taken
 ## as R stores them, which are exact fractions too.
 
-## We order the recorded outcomes as R numbers. For derived quantities
-## such as absolute deviations, riposte_exact_median checks this order.
-riposte_exact_order <- function(v) {
-  order(as.numeric(v))
+# Converting fractions to R numbers preserves order but can hide a
+# difference. Check each apparent tie against its first occurrence.
+# If a tie is false, use exact midranks. R stores half integers exactly.
+riposte_exact_order_key <- function(v) {
+  key <- as.numeric(v)
+  if (anyDuplicated(key) && any(v != v[match(key, key)])) {
+    return(as.numeric(riposte_cosine_midranks(v)))
+  }
+  key
 }
 
 ## Mean absolute distance of each exact value to the others in its block, by
 ## the sorted closed form of riposte_mean_dist(), in exact arithmetic.
-riposte_exact_mean_dist <- function(v) {
+riposte_exact_mean_dist <- function(v, ord = order(riposte_exact_order_key(v))) {
   n <- length(v)
   if (n < 2L) {
     return(gmp::as.bigq(rep(0, n)))
   }
-  ord <- riposte_exact_order(v)
   vs <- v[ord]
   csum <- cumsum(vs)
   k <- seq_len(n)
@@ -42,7 +46,7 @@ riposte_exact_median <- function(v) {
   # Distinct absolute deviations can round to the same R number.
   # Check the proposed middle values against the original fractions.
   positions <- unique(c((n + 1L) %/% 2L, n %/% 2L + 1L))
-  middle <- riposte_exact_order(v)[positions]
+  middle <- order(as.numeric(v))[positions]
   for (i in seq_along(positions)) {
     j <- positions[i]
     x <- v[middle[i]]
@@ -99,24 +103,29 @@ riposte_exact_kind <- function(f) {
 
 ## One block's exact scores for one representation. `v` holds the block's exact
 ## outcomes and `y` the same outcomes as R stores them, for a user's function.
-riposte_exact_block_scores <- function(f, v, y) {
+riposte_exact_block_scores <- function(f, v, y, order_key = riposte_exact_order_key(v)) {
   ## riposte's polynomial rank scores bring their own exact version
   exact <- attr(f, "exact_scores")
   if (!is.null(exact)) { return(exact(v)) }
   kind <- riposte_exact_kind(f)
   if (is.na(kind)) {
+    # Only built-in rank scores can use midranks in place of outcomes.
+    # A user function may need the magnitudes of the actual observations.
+    if (identical(f, riposte_cosine) || isTRUE(attr(f, "riposte_rank_only", exact = TRUE))) {
+      y <- order_key
+    }
     val <- as.numeric(f(y))
     riposte_exact_check_scores(val, length(y), "a block")
     return(gmp::as.bigq(val))
   }
-  rk <- function() { gmp::as.bigq(rank(as.numeric(v), ties.method = "average")) }
+  rk <- function() { gmp::as.bigq(rank(order_key, ties.method = "average")) }
   switch(kind,
     raw = v,
     rank = rk(),
-    mean_dist = riposte_exact_mean_dist(v),
+    mean_dist = riposte_exact_mean_dist(v, order(order_key)),
     mean_rank_dist = riposte_exact_mean_dist(rk()),
     max_dist = {
-      ord <- riposte_exact_order(v)
+      ord <- order(order_key)
       up <- v - v[ord[1L]]
       down <- v[ord[length(ord)]] - v
       farther <- as.logical(down > up)
@@ -141,6 +150,8 @@ riposte_exact_scores <- function(yq, y, block, representations = riposte_reps_de
   blocks <- split(seq_len(n), block)
   ## once for all representations: gmp reads the whole vector to take a part of it
   outcomes <- lapply(blocks, function(ix) { yq[ix] })
+  # Share the ordering across the built-in ranks and distances.
+  keys <- lapply(outcomes, riposte_exact_order_key)
   lapply(representations, function(f) {
     whole <- NULL
     if (inherits(f, "riposte_pooled_rep")) {
@@ -155,7 +166,11 @@ riposte_exact_scores <- function(yq, y, block, representations = riposte_reps_de
     # but neither can be used to retrieve a list element by name.
     s <- lapply(seq_along(blocks), function(b) {
       ix <- blocks[[b]]
-      sb <- if (is.null(whole)) { riposte_exact_block_scores(f, outcomes[[b]], y[ix]) } else { whole[ix] }
+      sb <- if (is.null(whole)) {
+        riposte_exact_block_scores(f, outcomes[[b]], y[ix], keys[[b]])
+      } else {
+        whole[ix]
+      }
       ## centred exactly, so the null mean of every treated sum is exactly 0
       sb - sum(sb) / length(ix)
     })
