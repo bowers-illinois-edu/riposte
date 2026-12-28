@@ -1,6 +1,6 @@
 # These tests check which assignments riposte uses, even when a mistake
 # would leave the p-value unchanged. They target only the private path.
-skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+skip_if_not_installed("fastRI", minimum_version = "0.2.3")
 
 test_that("riposte scores the observation first and each school assignment once", {
   skip_if_not_installed("testthat", minimum_version = "3.2.0")

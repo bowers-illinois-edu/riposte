@@ -42,10 +42,10 @@ test_that("the existing default still samples even when all assignments would fi
   expect_identical(.Random.seed, end)
 
   # As in test-fastri-release.R, also run in isolated sessions with
-  # fastRI absent and with a release that predates enumeration.
+  # fastRI absent and with the previous release.
   if (!requireNamespace("fastRI", quietly = TRUE) ||
-      packageVersion("fastRI") < "0.2.2") {
-    expect_error(riposte_test(y ~ z, d, engine = "enumerate"), "fastRI 0[.]2[.]2")
+      packageVersion("fastRI") < "0.2.3") {
+    expect_error(riposte_test(y ~ z, d, engine = "enumerate"), "fastRI 0[.]2[.]3")
     expect_identical(.Random.seed, end)
   } else {
     full <- riposte_test(y ~ z, d, engine = "enumerate")
@@ -55,7 +55,7 @@ test_that("the existing default still samples even when all assignments would fi
 })
 
 test_that("incompatible arguments stop before changing the random seed", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.3")
   # Valid pairs would allow the sensitivity tests to run if riposte
   # switched to them before checking the requested engine.
   d <- data.frame(y = c(.1, .3, .2, .5, .6, .9), z = rep(0:1, 3),
@@ -76,7 +76,7 @@ test_that("incompatible arguments stop before changing the random seed", {
 })
 
 test_that("enumeration preserves restrictions on one-sided tests", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.3")
   d <- data.frame(y = c(.1, .2, .4, .8), z = c(1, 0, 1, 0))
   for (method in c("quadratic", "screen", "hybrid")) {
     expect_error(riposte_test(y ~ z, d, engine = "enumerate",
@@ -92,7 +92,7 @@ test_that("enumeration preserves restrictions on one-sided tests", {
 })
 
 test_that("invalid batch widths and fastRI limits do not trigger sampling", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.3")
   set.seed(719)
   before <- .Random.seed
   d <- data.frame(y = (1:20) / 10, z = rep(0:1, 10))
@@ -119,7 +119,7 @@ test_that("invalid batch widths and fastRI limits do not trigger sampling", {
 })
 
 test_that("riposte forwards the requested width and bounds the default batch", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.3")
   skip_if_not_installed("testthat", minimum_version = "3.2.0")
   # Observe actual columns returned so silently ignoring batch_size
   # cannot pass just because the p-value is invariant to batching.

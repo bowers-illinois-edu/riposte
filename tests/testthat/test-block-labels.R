@@ -38,7 +38,7 @@ test_that("the formula preserves pairs whose numeric IDs print alike", {
 })
 
 test_that("the optional fastRI sampler receives both pairs", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.3")
   check_pair_test(rep(c(1e15, 1e15 + 1), 2), sampler = "fastRI")
 })
 

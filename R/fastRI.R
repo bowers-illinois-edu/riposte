@@ -1,9 +1,9 @@
 # Only check the optional dependency when the caller requests it.
 riposte_require_fastRI <- function(option = 'engine = "saddlepoint"') {
   if (!requireNamespace("fastRI", quietly = TRUE) ||
-      package_version(getNamespaceVersion("fastRI")) < "0.2.2") {
-    stop(option, ' requires fastRI 0.2.2 or later. Install it with\n',
-         '  remotes::install_github("bowers-illinois-edu/fastRI@v0.2.2")',
+      package_version(getNamespaceVersion("fastRI")) < "0.2.3") {
+    stop(option, ' requires fastRI 0.2.3 or later. Install it with\n',
+         '  remotes::install_github("bowers-illinois-edu/fastRI@v0.2.3")',
          call. = FALSE)
   }
 }

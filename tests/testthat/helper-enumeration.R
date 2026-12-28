@@ -17,7 +17,7 @@ listed_fit <- function(des, reference, width, statistic = "minp",
     return(do.call(riposte_test_exact, c(args, list(draws = reference))))
   }
 
-  testthat::skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+  testthat::skip_if_not_installed("fastRI", minimum_version = "0.2.3")
   # Enumerating assignments should leave the next random draw alone.
   before <- get0(".Random.seed", envir = .GlobalEnv)
   fit <- do.call(riposte_test_enumerated, c(args, list(batch_size = width)))

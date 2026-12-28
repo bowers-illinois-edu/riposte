@@ -49,7 +49,7 @@ test_that("the default min-p test ignores an unused block level", {
 })
 
 test_that("min-p with the fastRI sampler ignores an unused block level", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.3")
   check_unused_minp("fastRI")
 })
 

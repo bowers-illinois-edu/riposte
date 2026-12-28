@@ -104,7 +104,7 @@ test_that("riposte redraws give the same eight components across batch sizes", {
 })
 
 test_that("fastRI redraws give the same eight components across batch sizes", {
-  skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+  skip_if_not_installed("fastRI", minimum_version = "0.2.3")
   check_cosine_sampling("fastRI")
   check_cosine_sampling("fastRI", outside = TRUE)
 })

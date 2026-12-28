@@ -1,7 +1,7 @@
 # The private tests check the arithmetic. These tests start with
 # individual records so the formula, cluster means and choice of
 # reference distribution all have to agree with that arithmetic.
-skip_if_not_installed("fastRI", minimum_version = "0.2.2")
+skip_if_not_installed("fastRI", minimum_version = "0.2.3")
 
 enumeration_pupils <- function() {
   # The six means in listed_schools() are 3.1, 3.2, 3.3, 2.1, 2.2, 2.3.
