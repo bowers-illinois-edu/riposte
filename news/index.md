@@ -4,7 +4,7 @@
 
 - With `engine = "enumerate"`,
   [`riposte_test()`](https://bowers-illinois-edu.github.io/riposte/reference/riposte_test.md)
-  now uses fastRI 0.2.2 or later to evaluate all assignments for
+  now uses fastRI 0.2.3 or later to evaluate all assignments for
   unadjusted combined tests. For cluster randomization it enumerates
   assignments of whole clusters. Use `batch_size` to limit the number of
   assignments held at once. The default remains `engine = "permute"`.
@@ -44,7 +44,7 @@
   affect the quadratic statistic, its degrees of freedom and p-value.
 
 - `engine = "saddlepoint"` and `sampler = "fastRI"` now require fastRI
-  0.2.2 or later. This minimum includes the corrections to linear
+  0.2.3 or later. This minimum includes the corrections to linear
   saddlepoint p-values introduced in fastRI 0.1.1 and 0.1.2. The default
   permutation test still works without fastRI.
 
